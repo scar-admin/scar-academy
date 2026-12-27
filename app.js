@@ -310,46 +310,78 @@
     }
   }
 
-  async function loadCloudData() {
-    if (!sb) {
-      loadingMessage = '未能加载 Supabase SDK，请检查网络连接后刷新页面。';
-      renderAll();
-      return;
+  // 免 SDK 原生 REST 直连兜底（当部分手机运营商屏蔽所有外部 CDN 时，访客依然可直接浏览全部档案）
+  async function fetchRestTable(queryPath) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${queryPath}`, {
+      headers: {
+        apikey: SUPABASE_KEY,
+        Authorization: `Bearer ${SUPABASE_KEY}`
+      }
+    });
+    if (!res.ok) {
+      const txt = await res.text();
+      throw new Error(txt || `HTTP ${res.status}`);
     }
+    return res.json();
+  }
+
+  async function loadCloudData() {
     loadingMessage = '正在同步云端档案数据...';
     renderRoster();
 
-    const sqRes = await sb
-      .from('squads')
-      .select('id, name, sort_order')
-      .order('sort_order', { ascending: true })
-      .order('created_at', { ascending: true });
+    let sqData = [];
+    let chData = [];
 
-    let chRes = await sb
-      .from('characters')
-      .select('id, squad_id, codename, rank, gender, major_academy, minor_academy, grade, image_url, sort_order, is_captain')
-      .order('sort_order', { ascending: true })
-      .order('created_at', { ascending: true });
-
-    if (chRes.error && String(chRes.error.message || '').includes('column')) {
-      hasExtendedCols = false;
-      chRes = await sb
-        .from('characters')
-        .select('id, squad_id, codename, rank, gender, major_academy, minor_academy, grade, image_url')
+    if (!sb) {
+      try {
+        sqData = await fetchRestTable('squads?select=id,name,sort_order&order=sort_order.asc,created_at.asc');
+        try {
+          chData = await fetchRestTable('characters?select=id,squad_id,codename,rank,gender,major_academy,minor_academy,grade,image_url,sort_order,is_captain&order=sort_order.asc,created_at.asc');
+          hasExtendedCols = true;
+        } catch (_colErr) {
+          hasExtendedCols = false;
+          chData = await fetchRestTable('characters?select=id,squad_id,codename,rank,gender,major_academy,minor_academy,grade,image_url&order=created_at.asc');
+        }
+      } catch (err) {
+        loadingMessage = `云端数据连接超时：${err.message || err}（建议切换 Wi-Fi / 移动数据，或使用系统自带浏览器打开）`;
+        renderAll();
+        return;
+      }
+    } else {
+      const sqRes = await sb
+        .from('squads')
+        .select('id, name, sort_order')
+        .order('sort_order', { ascending: true })
         .order('created_at', { ascending: true });
-    } else if (!chRes.error) {
-      hasExtendedCols = true;
+
+      let chRes = await sb
+        .from('characters')
+        .select('id, squad_id, codename, rank, gender, major_academy, minor_academy, grade, image_url, sort_order, is_captain')
+        .order('sort_order', { ascending: true })
+        .order('created_at', { ascending: true });
+
+      if (chRes.error && String(chRes.error.message || '').includes('column')) {
+        hasExtendedCols = false;
+        chRes = await sb
+          .from('characters')
+          .select('id, squad_id, codename, rank, gender, major_academy, minor_academy, grade, image_url')
+          .order('created_at', { ascending: true });
+      } else if (!chRes.error) {
+        hasExtendedCols = true;
+      }
+
+      if (sqRes.error || chRes.error) {
+        const errMsg = (sqRes.error || chRes.error).message;
+        loadingMessage = `云端数据读取失败：${errMsg}`;
+        renderAll();
+        return;
+      }
+      sqData = sqRes.data || [];
+      chData = chRes.data || [];
     }
 
-    if (sqRes.error || chRes.error) {
-      const errMsg = (sqRes.error || chRes.error).message;
-      loadingMessage = `云端数据读取失败：${errMsg}`;
-      renderAll();
-      return;
-    }
-
-    state.squads = sqRes.data || [];
-    state.characters = (chRes.data || []).map((row, idx) => ({
+    state.squads = sqData;
+    state.characters = chData.map((row, idx) => ({
       id: row.id,
       squadId: row.squad_id,
       codename: row.codename,
