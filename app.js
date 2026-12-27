@@ -46,6 +46,32 @@
 
   const STUDENT_GRADES = ['一年级', '二年级', '三年级', '四年级'];
   const FACULTY_ROLES = ['院长', '教师'];
+  const RANK_WEIGHT = { RS: 1, BE: 2, RE: 3, NE: 4, SE: 5, SS: 6 };
+  const GRADE_WEIGHT = { '一年级': 1, '二年级': 2, '三年级': 3, '四年级': 4 };
+
+  // 全体人员排序规则：按级别从低到高 -> 先学生后院长后教师 -> 先低年级后高年级
+  function sortCharactersForAllView(list) {
+    const getRoleWeight = (ch) => {
+      if (isFacultySquad(ch.squadId)) {
+        return ch.grade === '院长' ? 2 : 3;
+      }
+      return 1;
+    };
+    return [...list].sort((a, b) => {
+      const rDiff = (RANK_WEIGHT[a.rank] || 99) - (RANK_WEIGHT[b.rank] || 99);
+      if (rDiff !== 0) return rDiff;
+
+      const roleA = getRoleWeight(a);
+      const roleB = getRoleWeight(b);
+      if (roleA !== roleB) return roleA - roleB;
+
+      if (roleA === 1) {
+        const gDiff = (GRADE_WEIGHT[a.grade] || 99) - (GRADE_WEIGHT[b.grade] || 99);
+        if (gDiff !== 0) return gDiff;
+      }
+      return (a.sortOrder || 0) - (b.sortOrder || 0);
+    });
+  }
 
   const TAG_COLORS = {
     '一年级': '#38bdf8',
@@ -628,7 +654,7 @@
 
   function renderRoster() {
     renderBanner();
-    els.rosterViewport.classList.remove('vertical-mode', 'can-drag');
+    els.rosterViewport.classList.remove('vertical-mode', 'two-row-mode', 'can-drag');
 
     if (loadingMessage) {
       els.rosterTrack.className = 'roster-track centered';
@@ -678,13 +704,20 @@
       return;
     }
 
-    const chars = activeSquadId === ALL_SQUAD_ID
-      ? state.characters
+    const isAllView = activeSquadId === ALL_SQUAD_ID;
+    const chars = isAllView
+      ? sortCharactersForAllView(state.characters)
       : state.characters.filter(c => c.squadId === activeSquadId);
 
-    const isOverflow = chars.length > 6;
-    els.rosterTrack.className = 'roster-track ' + (isOverflow ? 'scrollable' : 'centered');
-    els.rosterViewport.classList.toggle('can-drag', isOverflow && !isAdmin);
+    const maxPerScreen = isAllView ? 12 : 6;
+    const isOverflow = chars.length > maxPerScreen;
+    if (isAllView) {
+      els.rosterViewport.classList.add('two-row-mode');
+    }
+    els.rosterTrack.className = 'roster-track' +
+      (isAllView ? ' two-rows' : '') +
+      (isOverflow ? ' scrollable' : ' centered');
+    els.rosterViewport.classList.toggle('can-drag', isOverflow && (!isAdmin || isAllView));
     els.navPrev.classList.toggle('hidden', !isOverflow);
     els.navNext.classList.toggle('hidden', !isOverflow);
     els.scrollHint.classList.toggle('hidden', !isOverflow);
@@ -979,7 +1012,7 @@
   let dragMoved = false;
 
   els.rosterViewport.addEventListener('mousedown', (e) => {
-    if (isAdmin || isUnassignedSquad(activeSquadId)) return;
+    if ((isAdmin && activeSquadId !== ALL_SQUAD_ID) || isUnassignedSquad(activeSquadId)) return;
     if (e.button !== 0 || e.target.closest('button')) return;
     if (els.rosterViewport.scrollWidth <= els.rosterViewport.clientWidth) return;
     isDragging = true;

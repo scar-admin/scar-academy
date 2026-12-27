@@ -713,6 +713,59 @@ html, body {
   min-width: 100%;
   padding: 28px 12px 18px;
 }
+/* 全体人员：双行横向网格展示（自适应屏幕高度） */
+.roster-viewport.two-row-mode {
+  padding: 16px 46px 8px;
+}
+.roster-track.two-rows {
+  display: grid;
+  grid-template-rows: repeat(2, max-content);
+  grid-auto-flow: column;
+  align-content: center;
+  column-gap: 24px;
+  row-gap: 26px;
+  padding: 22px 12px 12px;
+}
+.roster-track.two-rows.centered {
+  justify-content: center;
+}
+.roster-track.two-rows.scrollable {
+  justify-content: start;
+  min-width: max-content;
+}
+.roster-track.two-rows .char-frame-wrap {
+  width: clamp(136px, calc((100vh - 235px) * 0.36), 208px);
+}
+.roster-track.two-rows .rank-badge {
+  width: 40px;
+  height: 40px;
+  font-size: 17px;
+}
+.roster-track.two-rows .codename-box {
+  width: 40px;
+  min-height: 96px;
+  max-height: 180px;
+  padding: 10px 4px;
+}
+.roster-track.two-rows .codename-text {
+  font-size: 16px;
+  letter-spacing: 3px;
+}
+.roster-track.two-rows .char-side-plate {
+  margin-right: 6px;
+  gap: 6px;
+}
+.roster-track.two-rows .academy-chip {
+  font-size: 11px;
+  padding: 3px 7px 3px 6px;
+}
+.roster-track.two-rows .academy-chip.minor {
+  font-size: 10px;
+}
+.roster-track.two-rows .grade-tag {
+  font-size: 11px;
+  padding: 4px 8px;
+}
 .roster-track.vertical-stack {
   display: flex;
   flex-direction: column;
@@ -1851,6 +1904,28 @@ html, body {
   }
   .char-frame-wrap {
     width: clamp(132px, 21vh, 178px);
+  }
+  .roster-track.two-rows {
+    column-gap: 14px;
+    row-gap: 14px;
+    padding: 12px 6px 8px;
+  }
+  .roster-track.two-rows .char-frame-wrap {
+    width: clamp(92px, calc((100vh - 135px) * 0.35), 142px);
+  }
+  .roster-track.two-rows .rank-badge {
+    width: 28px;
+    height: 28px;
+    font-size: 12px;
+  }
+  .roster-track.two-rows .codename-box {
+    width: 28px;
+    min-height: 64px;
+    padding: 6px 3px;
+  }
+  .roster-track.two-rows .codename-text {
+    font-size: 12px;
+    letter-spacing: 2px;
   }
   .grade-row-section .char-frame-wrap {
     width: clamp(122px, 20vh, 160px);
