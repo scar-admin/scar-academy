@@ -278,10 +278,10 @@
 
             <div class="form-row">
               <div class="form-group">
-                <label for="charMajorAcademy">主修学院（上方展示）*</label>
+                <label for="charMajorAcademy" id="charMajorAcademyLabel">主修学院（上方展示）*</label>
                 <select id="charMajorAcademy" required></select>
               </div>
-              <div class="form-group">
+              <div class="form-group" id="minorAcademyField">
                 <label for="charMinorAcademy">辅修学院（下方展示，选填）</label>
                 <select id="charMinorAcademy"></select>
               </div>
@@ -328,7 +328,7 @@
       <div class="batch-pane" id="batchPaneRoster">
         <p class="batch-tip">
           直接从 <strong>Excel / 腾讯文档表格</strong> 复制粘贴到下方（也支持逗号分隔），每行一人，列顺序：<br/>
-          <code>小队/分组名称</code>、<code>代号</code>、<code>等级(RS/BE/RE/NE/SE/SS)</code>、<code>性别(男/女)</code>、<code>年级(一~四年级)或教职身份(院长/教师)</code>、<code>主修学院</code>、<code>辅修学院(可空)</code><br/>
+          <code>小队/分组名称</code>、<code>代号</code>、<code>等级(RS/BE/RE/NE/SE/SS)</code>、<code>性别(男/女)</code>、<code>年级(一~四年级)或教职身份(院长/教师)</code>、<code>主修/所属学院</code>、<code>辅修学院(学生选填)</code><br/>
           分组填 <code>暂无小队</code> 或 <code>教职工</code> 会自动归入固定页签；填新小队名会自动建队。
         </p>
         <div class="batch-toolbar">

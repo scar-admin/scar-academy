@@ -219,7 +219,9 @@
     charGrade: document.getElementById('charGrade'),
     captainField: document.getElementById('captainField'),
     charIsCaptain: document.getElementById('charIsCaptain'),
+    charMajorAcademyLabel: document.getElementById('charMajorAcademyLabel'),
     charMajorAcademy: document.getElementById('charMajorAcademy'),
+    minorAcademyField: document.getElementById('minorAcademyField'),
     charMinorAcademy: document.getElementById('charMinorAcademy'),
     charImageFile: document.getElementById('charImageFile'),
     clearImageBtn: document.getElementById('clearImageBtn'),
@@ -575,14 +577,15 @@
     els.squadBannerTitle.textContent = squad ? squad.name : '斯卡尔学院';
   }
 
-  function renderAcademyChip(acName, roleLabel, isMinor = false) {
+  function renderAcademyChip(acName, roleLabel = '', isMinor = false) {
     const ac = ACADEMIES[acName];
     if (!ac) return '';
+    const roleHtml = roleLabel ? `<span class="academy-role">${escapeHtml(roleLabel)}</span>` : '';
     return `
       <span class="academy-chip ${isMinor ? 'minor' : 'major'}" style="--ac-color:${ac.color}">
         ${ac.icon}
         <span>${escapeHtml(acName)}</span>
-        <span class="academy-role">${roleLabel}</span>
+        ${roleHtml}
       </span>
     `;
   }
@@ -594,12 +597,17 @@
     slot.dataset.charId = ch.id;
     if (allowSort) slot.draggable = true;
 
+    const isFaculty = isFacultySquad(ch.squadId);
     const rankMeta = RANKS[ch.rank] || RANKS.RS;
     const tagColor = TAG_COLORS[ch.grade] || '#38bdf8';
     const majorAc = ACADEMIES[ch.majorAcademy];
     const acGlow = majorAc ? majorAc.color : '#00e5ff';
-    const majorHtml = ch.majorAcademy ? renderAcademyChip(ch.majorAcademy, '主修', false) : '';
-    const minorHtml = ch.minorAcademy ? renderAcademyChip(ch.minorAcademy, '辅修', true) : '';
+    const majorHtml = ch.majorAcademy
+      ? renderAcademyChip(ch.majorAcademy, isFaculty ? '' : '主修', false)
+      : '';
+    const minorHtml = (!isFaculty && ch.minorAcademy)
+      ? renderAcademyChip(ch.minorAcademy, '辅修', true)
+      : '';
     const showCaptain = ch.isCaptain && !isFixedSquad(ch.squadId);
     const captainHtml = showCaptain ? `<div class="captain-badge">${CAPTAIN_ICON}<span>队长</span></div>` : '';
 
@@ -838,6 +846,12 @@
     const imgSrc = getCharacterImage(ch);
     const majorFull = ch.majorAcademy ? getAcademyFullName(ch.majorAcademy) : '未设置';
     const minorFull = ch.minorAcademy ? getAcademyFullName(ch.minorAcademy) : '无';
+    const academyRowsHtml = isFaculty
+      ? `<div><strong>所属学院：</strong>${escapeHtml(majorFull)}</div>`
+      : `
+            <div><strong>主修学院：</strong>${escapeHtml(majorFull)}</div>
+            <div><strong>辅修学院：</strong>${escapeHtml(minorFull)}</div>
+        `;
 
     els.detailBody.innerHTML = `
       <div class="detail-layout">
@@ -850,8 +864,7 @@
             <div><strong>性　　别：</strong>${escapeHtml(ch.gender || '男')}</div>
             <div><strong>小　　队：</strong>${escapeHtml(squadName)}</div>
             <div><strong>${isFaculty ? '教职身份' : '当前年级'}：</strong>${escapeHtml(ch.grade)}</div>
-            <div><strong>主修学院：</strong>${escapeHtml(majorFull)}</div>
-            <div><strong>辅修学院：</strong>${escapeHtml(minorFull)}</div>
+            ${academyRowsHtml}
           </div>
         </div>
       </div>
@@ -897,6 +910,16 @@
 
     els.captainField.classList.toggle('hidden', isFixed);
     if (isFixed) els.charIsCaptain.checked = false;
+
+    if (els.charMajorAcademyLabel) {
+      els.charMajorAcademyLabel.textContent = isFaculty ? '所属学院 *' : '主修学院（上方展示）*';
+    }
+    if (els.minorAcademyField) {
+      els.minorAcademyField.classList.toggle('hidden', isFaculty);
+    }
+    if (isFaculty && els.charMinorAcademy) {
+      els.charMinorAcademy.value = '';
+    }
   }
 
   function populateAcademySelects(major, minor) {
@@ -1218,9 +1241,11 @@
 
   els.charForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const squadId = els.charSquad.value;
+    const isFaculty = isFacultySquad(squadId);
     const major = els.charMajorAcademy.value;
-    const minor = els.charMinorAcademy.value;
-    if (minor && minor === major) {
+    const minor = isFaculty ? '' : els.charMinorAcademy.value;
+    if (!isFaculty && minor && minor === major) {
       alert('辅修学院不能与主修学院相同，请重新选择或设为「无辅修」。');
       return;
     }
@@ -1231,7 +1256,6 @@
       await ensureFixedSquadsInDb();
       const existingId = els.charId.value;
       const id = existingId || ('c-' + Date.now());
-      const squadId = els.charSquad.value;
       const setCaptain = !isFixedSquad(squadId) && els.charIsCaptain.checked;
       let finalImageUrl = currentImageUrl;
 
@@ -1363,7 +1387,7 @@
       const grade = normalizeGradeOrRole(cols[4], isFaculty);
       const major = normalizeAcademy(cols[5]);
       const minorRaw = normalizeAcademy(cols[6]);
-      const minor = minorRaw && minorRaw !== major ? minorRaw : '';
+      const minor = (!isFaculty && minorRaw && minorRaw !== major) ? minorRaw : '';
 
       let error = '';
       if (!squadName) error = '缺少小队/分组';
@@ -1421,7 +1445,7 @@
     els.batchTextInput.value = [
       '小队/分组\t代号\t等级\t性别\t年级/身份\t主修学院\t辅修学院',
       '教职工\t苍穹院长\tSS\t男\t院长\t研究\t',
-      '教职工\t夜枭导师\tSE\t女\t教师\t攻坚\t侦查',
+      '教职工\t夜枭导师\tSE\t女\t教师\t攻坚\t',
       '苍穹先遣队\t白鸦\tNE\t男\t四年级\t攻坚\t侦查',
       '暂无小队\t千纸鹤\tBE\t女\t一年级\t辅助\t医疗'
     ].join('\n');
@@ -1431,7 +1455,7 @@
   els.downloadTemplateBtn.addEventListener('click', () => {
     const csv = '\uFEFF小队/分组,代号,等级(RS/BE/RE/NE/SE/SS),性别(男/女),年级(一~四年级)或教职身份(院长/教师),主修学院,辅修学院(可空)\n' +
       '教职工,苍穹院长,SS,男,院长,研究,\n' +
-      '教职工,夜枭导师,SE,女,教师,攻坚,侦查\n' +
+      '教职工,夜枭导师,SE,女,教师,攻坚,\n' +
       '苍穹先遣队,白鸦,NE,男,四年级,攻坚,侦查\n' +
       '暂无小队,青铃,RS,女,一年级,医疗,\n';
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
