@@ -2,38 +2,35 @@
   const SUPABASE_URL = 'https://frfkfjlugcblmjxrjxmq.supabase.co';
   const SUPABASE_KEY = 'sb_publishable_QLif4fZ1ibzCibRLgj_IEg_i7hIY754';
   const ALL_SQUAD_ID = '__ALL__';
+  const FACULTY_SQUAD_ID = 'sq-faculty';
+  const UNASSIGNED_SQUAD_ID = 'sq-unassigned';
+  const FIXED_SQUAD_IDS = [FACULTY_SQUAD_ID, UNASSIGNED_SQUAD_ID];
 
   const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
 
   const ACADEMIES = {
     '攻坚': {
       color: '#ef4444',
-      en: 'ASSAULT',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>'
     },
     '辅助': {
       color: '#f59e0b',
-      en: 'SUPPORT',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"/></svg>'
     },
     '侦查': {
       color: '#06b6d4',
-      en: 'RECON',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>'
     },
     '医疗': {
       color: '#10b981',
-      en: 'MEDIC',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 7v10M7 12h10"/></svg>'
     },
     '工程': {
       color: '#f97316',
-      en: 'ENGINEER',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
     },
     '研究': {
       color: '#a855f7',
-      en: 'RESEARCH',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6.5L4.5 19a1.5 1.5 0 0 0 1.3 2.25h12.4A1.5 1.5 0 0 0 19.5 19L14 9.5V3"/><path d="M7.5 15h9"/></svg>'
     }
   };
@@ -45,24 +42,27 @@
     NE: { name: '中坚愈痕者', label: 'NE · 中坚愈痕者' }
   };
 
-  const GRADES = {
-    '一年级': { color: '#38bdf8' },
-    '二年级': { color: '#34d399' },
-    '三年级': { color: '#fbbf24' },
-    '特招生': { color: '#f472b6' }
+  const STUDENT_GRADES = ['一年级', '二年级', '三年级', '四年级'];
+  const FACULTY_ROLES = ['院长', '教师'];
+
+  const TAG_COLORS = {
+    '一年级': '#38bdf8',
+    '二年级': '#34d399',
+    '三年级': '#fbbf24',
+    '四年级': '#f472b6',
+    '院长': '#f59e0b',
+    '教师': '#a78bfa'
   };
 
-  function makeGenderSilhouette(gender, serial = 'SC-000') {
+  const CAPTAIN_ICON = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm0 2h14v2H5v-2z"/></svg>';
+
+  function makeGenderSilhouette(gender) {
     const isFemale = gender === '女';
     const figureSvg = isFemale
-      ? `
-        <path d="M264 134 C214 134, 184 172, 182 232 C178 286, 166 336, 152 384 L196 376 C192 418, 164 470, 146 566 L132 704 L396 704 L382 566 C364 470, 336 418, 332 376 L376 384 C362 336, 350 286, 346 232 C344 172, 314 134, 264 134 Z" fill="#05070c" stroke="rgba(148,163,184,0.28)" stroke-width="2"/>
-        <path d="M216 340 C232 356, 296 356, 312 340" fill="none" stroke="rgba(103,232,249,0.2)" stroke-width="2"/>
-      `
-      : `
-        <path d="M264 134 C224 134, 202 162, 202 204 C202 234, 214 260, 232 272 L232 308 C176 322, 134 364, 118 446 L94 704 L434 704 L410 446 C394 364, 352 322, 296 308 L296 272 C314 260, 326 234, 326 204 C326 162, 304 134, 264 134 Z" fill="#05070c" stroke="rgba(148,163,184,0.28)" stroke-width="2"/>
-        <path d="M198 332 L264 388 L330 332" fill="none" stroke="rgba(103,232,249,0.2)" stroke-width="2"/>
-      `;
+      ? `<path d="M264 134 C214 134, 184 172, 182 232 C178 286, 166 336, 152 384 L196 376 C192 418, 164 470, 146 566 L132 704 L396 704 L382 566 C364 470, 336 418, 332 376 L376 384 C362 336, 350 286, 346 232 C344 172, 314 134, 264 134 Z" fill="#05070c" stroke="rgba(148,163,184,0.28)" stroke-width="2"/>
+         <path d="M216 340 C232 356, 296 356, 312 340" fill="none" stroke="rgba(103,232,249,0.2)" stroke-width="2"/>`
+      : `<path d="M264 134 C224 134, 202 162, 202 204 C202 234, 214 260, 232 272 L232 308 C176 322, 134 364, 118 446 L94 704 L434 704 L410 446 C394 364, 352 322, 296 308 L296 272 C314 260, 326 234, 326 204 C326 162, 304 134, 264 134 Z" fill="#05070c" stroke="rgba(148,163,184,0.28)" stroke-width="2"/>
+         <path d="M198 332 L264 388 L330 332" fill="none" stroke="rgba(103,232,249,0.2)" stroke-width="2"/>`;
 
     const svg = `
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 528 704">
@@ -87,7 +87,6 @@
           <line x1="352" y1="0" x2="352" y2="704"/>
         </g>
         ${figureSvg}
-        <text x="26" y="48" fill="rgba(203,213,225,0.45)" font-family="Consolas,monospace" font-size="15" letter-spacing="3">SCAR // ${serial}</text>
         <text x="264" y="634" text-anchor="middle" fill="rgba(203,213,225,0.48)" font-family="Consolas,monospace" font-size="15" letter-spacing="3">NO PORTRAIT · ${isFemale ? 'FEMALE' : 'MALE'}</text>
       </svg>
     `.trim();
@@ -96,7 +95,23 @@
 
   function getCharacterImage(ch) {
     if (ch.image && ch.image.trim()) return ch.image;
-    return makeGenderSilhouette(ch.gender || '男', ch.serial || 'SC-000');
+    return makeGenderSilhouette(ch.gender || '男');
+  }
+
+  function isFixedSquad(id) {
+    return FIXED_SQUAD_IDS.includes(id);
+  }
+
+  function isFacultySquad(id) {
+    return id === FACULTY_SQUAD_ID;
+  }
+
+  function isUnassignedSquad(id) {
+    return id === UNASSIGNED_SQUAD_ID;
+  }
+
+  function getCustomSquads() {
+    return state.squads.filter(s => !isFixedSquad(s.id));
   }
 
   let state = { squads: [], characters: [] };
@@ -105,10 +120,21 @@
   let sidebarPinned = false;
   let currentImageUrl = '';
   let pendingImageFile = null;
+  let previewObjectUrl = '';
   let suppressClick = false;
   let loadingMessage = '正在连接云端档案库...';
+  let parsedBatchRows = [];
+  let matchedBatchImages = [];
+  let hasExtendedCols = true;
+
+  // 拖拽排序状态
+  let dragSquadId = null;
+  let dragCharId = null;
+  let dragCharGroupKey = null;
 
   const els = {
+    landscapePrompt: document.getElementById('landscapePrompt'),
+    dismissLandscapeBtn: document.getElementById('dismissLandscapeBtn'),
     sidebar: document.getElementById('sidebar'),
     sidebarTrigger: document.getElementById('sidebarTrigger'),
     pinBtn: document.getElementById('pinBtn'),
@@ -128,6 +154,7 @@
     modeBadge: document.getElementById('modeBadge'),
     adminBar: document.getElementById('adminBar'),
     addCharBtn: document.getElementById('addCharBtn'),
+    batchImportBtn: document.getElementById('batchImportBtn'),
     exportBtn: document.getElementById('exportBtn'),
     refreshBtn: document.getElementById('refreshBtn'),
     logoutBtn: document.getElementById('logoutBtn'),
@@ -147,19 +174,53 @@
     charRank: document.getElementById('charRank'),
     charGender: document.getElementById('charGender'),
     charSquad: document.getElementById('charSquad'),
+    charGradeLabel: document.getElementById('charGradeLabel'),
     charGrade: document.getElementById('charGrade'),
+    captainField: document.getElementById('captainField'),
+    charIsCaptain: document.getElementById('charIsCaptain'),
     charMajorAcademy: document.getElementById('charMajorAcademy'),
     charMinorAcademy: document.getElementById('charMinorAcademy'),
     charImageFile: document.getElementById('charImageFile'),
     clearImageBtn: document.getElementById('clearImageBtn'),
     charImagePreview: document.getElementById('charImagePreview'),
-    saveCharBtn: document.getElementById('saveCharBtn')
+    saveCharBtn: document.getElementById('saveCharBtn'),
+    batchModal: document.getElementById('batchModal'),
+    batchPaneRoster: document.getElementById('batchPaneRoster'),
+    batchPaneImages: document.getElementById('batchPaneImages'),
+    fillBatchSampleBtn: document.getElementById('fillBatchSampleBtn'),
+    downloadTemplateBtn: document.getElementById('downloadTemplateBtn'),
+    batchOverwriteDup: document.getElementById('batchOverwriteDup'),
+    batchTextInput: document.getElementById('batchTextInput'),
+    batchRosterSummary: document.getElementById('batchRosterSummary'),
+    batchRosterPreviewWrap: document.getElementById('batchRosterPreviewWrap'),
+    batchRosterPreviewBody: document.getElementById('batchRosterPreviewBody'),
+    runBatchRosterBtn: document.getElementById('runBatchRosterBtn'),
+    batchImageFiles: document.getElementById('batchImageFiles'),
+    batchImageSummary: document.getElementById('batchImageSummary'),
+    batchImagePreviewWrap: document.getElementById('batchImagePreviewWrap'),
+    batchImagePreviewBody: document.getElementById('batchImagePreviewBody'),
+    runBatchImagesBtn: document.getElementById('runBatchImagesBtn')
   };
 
   function setSidebarCollapsed(collapsed) {
     if (sidebarPinned && collapsed) return;
     els.sidebar.classList.toggle('collapsed', collapsed);
     els.sidebarTrigger.classList.toggle('visible', collapsed);
+  }
+
+  async function ensureFixedSquadsInDb() {
+    if (!sb || !isAdmin) return;
+    const existingIds = new Set(state.squads.map(s => s.id));
+    const missing = [];
+    if (!existingIds.has(FACULTY_SQUAD_ID)) {
+      missing.push({ id: FACULTY_SQUAD_ID, name: '教职工', sort_order: -20 });
+    }
+    if (!existingIds.has(UNASSIGNED_SQUAD_ID)) {
+      missing.push({ id: UNASSIGNED_SQUAD_ID, name: '未分组学员', sort_order: -10 });
+    }
+    if (missing.length > 0) {
+      await sb.from('squads').upsert(missing, { onConflict: 'id' });
+    }
   }
 
   async function loadCloudData() {
@@ -171,20 +232,37 @@
     loadingMessage = '正在同步云端档案数据...';
     renderRoster();
 
-    const [sqRes, chRes] = await Promise.all([
-      sb.from('squads').select('id, name, sort_order').order('sort_order', { ascending: true }).order('created_at', { ascending: true }),
-      sb.from('characters').select('id, squad_id, codename, rank, gender, major_academy, minor_academy, grade, serial, image_url').order('created_at', { ascending: true })
-    ]);
+    const sqRes = await sb
+      .from('squads')
+      .select('id, name, sort_order')
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+
+    let chRes = await sb
+      .from('characters')
+      .select('id, squad_id, codename, rank, gender, major_academy, minor_academy, grade, image_url, sort_order, is_captain')
+      .order('sort_order', { ascending: true })
+      .order('created_at', { ascending: true });
+
+    if (chRes.error && String(chRes.error.message || '').includes('column')) {
+      hasExtendedCols = false;
+      chRes = await sb
+        .from('characters')
+        .select('id, squad_id, codename, rank, gender, major_academy, minor_academy, grade, image_url')
+        .order('created_at', { ascending: true });
+    } else if (!chRes.error) {
+      hasExtendedCols = true;
+    }
 
     if (sqRes.error || chRes.error) {
       const errMsg = (sqRes.error || chRes.error).message;
-      loadingMessage = `云端数据读取失败：${errMsg}（如尚未执行建表脚本，请先在 Supabase SQL Editor 运行 supabase-init.sql）`;
+      loadingMessage = `云端数据读取失败：${errMsg}`;
       renderAll();
       return;
     }
 
     state.squads = sqRes.data || [];
-    state.characters = (chRes.data || []).map(row => ({
+    state.characters = (chRes.data || []).map((row, idx) => ({
       id: row.id,
       squadId: row.squad_id,
       codename: row.codename,
@@ -192,56 +270,151 @@
       gender: row.gender || '男',
       majorAcademy: row.major_academy,
       minorAcademy: row.minor_academy || '',
-      grade: row.grade || '一年级',
-      serial: row.serial || 'SC-101',
-      image: row.image_url || ''
+      grade: row.grade || (row.squad_id === FACULTY_SQUAD_ID ? '教师' : '一年级'),
+      image: row.image_url || '',
+      sortOrder: typeof row.sort_order === 'number' ? row.sort_order : idx,
+      isCaptain: Boolean(row.is_captain)
     }));
 
-    if (activeSquadId !== ALL_SQUAD_ID && !state.squads.some(s => s.id === activeSquadId)) {
-      activeSquadId = state.squads[0]?.id || ALL_SQUAD_ID;
+    if (isAdmin) {
+      await ensureFixedSquadsInDb();
     }
+
+    if (
+      activeSquadId !== ALL_SQUAD_ID &&
+      !isFixedSquad(activeSquadId) &&
+      !state.squads.some(s => s.id === activeSquadId)
+    ) {
+      activeSquadId = ALL_SQUAD_ID;
+    }
+
     loadingMessage = '';
     renderAll();
+  }
+
+  function selectTab(tabId) {
+    activeSquadId = tabId;
+    renderAll();
+    els.rosterViewport.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+    if (window.innerWidth <= 960 && !sidebarPinned) {
+      setSidebarCollapsed(true);
+    }
+  }
+
+  function createFixedNavBtn(id, label, count) {
+    const btn = document.createElement('button');
+    btn.className = 'squad-btn all-btn' + (activeSquadId === id ? ' active' : '');
+    btn.innerHTML = `
+      <span class="squad-btn-name">${escapeHtml(label)}</span>
+      <span class="squad-btn-right"><span class="squad-btn-meta">${String(count).padStart(2, '0')}</span></span>
+    `;
+    btn.addEventListener('click', () => selectTab(id));
+    return btn;
+  }
+
+  async function persistSquadOrder(orderedIds) {
+    const idMap = new Map(state.squads.map(s => [s.id, s]));
+    const fixed = state.squads.filter(s => isFixedSquad(s.id));
+    const reordered = orderedIds.map((id, i) => ({ ...idMap.get(id), sort_order: i + 1 }));
+    state.squads = [...fixed, ...reordered];
+    renderSquadList();
+    await Promise.all(
+      reordered.map(s => sb.from('squads').update({ sort_order: s.sort_order }).eq('id', s.id))
+    );
+  }
+
+  async function persistCharOrder(orderedIds) {
+    if (!hasExtendedCols) {
+      alert('请先在 Supabase SQL Editor 运行最新的升级 SQL 脚本，以启用云端排序保存功能。');
+      return;
+    }
+    const orderMap = new Map(orderedIds.map((id, idx) => [id, idx + 1]));
+    state.characters.forEach(c => {
+      if (orderMap.has(c.id)) c.sortOrder = orderMap.get(c.id);
+    });
+    state.characters.sort((a, b) => a.sortOrder - b.sortOrder);
+    renderRoster();
+    await Promise.all(
+      orderedIds.map((id, idx) => sb.from('characters').update({ sort_order: idx + 1 }).eq('id', id))
+    );
   }
 
   function renderSquadList() {
     els.squadList.innerHTML = '';
     els.totalStudents.textContent = String(state.characters.length);
 
-    const allBtn = document.createElement('button');
-    allBtn.className = 'squad-btn all-btn' + (activeSquadId === ALL_SQUAD_ID ? ' active' : '');
-    allBtn.innerHTML = `
-      <span class="squad-btn-name">全体学员</span>
-      <span class="squad-btn-meta">${String(state.characters.length).padStart(2, '0')}</span>
-    `;
-    allBtn.addEventListener('click', () => {
-      activeSquadId = ALL_SQUAD_ID;
-      renderAll();
-      els.rosterViewport.scrollTo({ left: 0, behavior: 'smooth' });
-    });
-    els.squadList.appendChild(allBtn);
+    const facultyCount = state.characters.filter(c => c.squadId === FACULTY_SQUAD_ID).length;
+    const unassignedCount = state.characters.filter(c => c.squadId === UNASSIGNED_SQUAD_ID).length;
+
+    els.squadList.appendChild(createFixedNavBtn(ALL_SQUAD_ID, '全体人员', state.characters.length));
+    els.squadList.appendChild(createFixedNavBtn(FACULTY_SQUAD_ID, '教职工', facultyCount));
+    els.squadList.appendChild(createFixedNavBtn(UNASSIGNED_SQUAD_ID, '未分组学员', unassignedCount));
 
     const divider = document.createElement('div');
     divider.className = 'squad-divider';
     els.squadList.appendChild(divider);
 
-    state.squads.forEach(sq => {
+    const customSquads = getCustomSquads();
+    customSquads.forEach(sq => {
       const count = state.characters.filter(c => c.squadId === sq.id).length;
       const item = document.createElement('div');
       item.className = 'squad-btn' + (sq.id === activeSquadId ? ' active' : '');
       item.setAttribute('role', 'button');
       item.setAttribute('tabindex', '0');
+      item.dataset.squadId = sq.id;
+      if (isAdmin) item.draggable = true;
+
+      const dragHandleHtml = isAdmin ? '<span class="drag-handle" title="按住拖拽调整小队顺序">⋮⋮</span>' : '';
       const opsHtml = isAdmin ? `
         <button type="button" class="squad-op-btn" data-rename-squad="${sq.id}" title="重命名小队">改名</button>
         <button type="button" class="squad-op-btn del" data-del-squad="${sq.id}" title="删除小队">删</button>
       ` : '';
+
       item.innerHTML = `
+        ${dragHandleHtml}
         <span class="squad-btn-name" title="${escapeHtml(sq.name)}">${escapeHtml(sq.name)}</span>
         <span class="squad-btn-right">
           ${opsHtml}
           <span class="squad-btn-meta">${String(count).padStart(2, '0')}</span>
         </span>
       `;
+
+      if (isAdmin) {
+        item.addEventListener('dragstart', (e) => {
+          if (e.target.closest('button')) {
+            e.preventDefault();
+            return;
+          }
+          dragSquadId = sq.id;
+          item.classList.add('sort-dragging');
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', sq.id);
+        });
+        item.addEventListener('dragend', () => {
+          dragSquadId = null;
+          item.classList.remove('sort-dragging');
+          els.squadList.querySelectorAll('.sort-over').forEach(el => el.classList.remove('sort-over'));
+        });
+        item.addEventListener('dragover', (e) => {
+          if (!dragSquadId || dragSquadId === sq.id) return;
+          e.preventDefault();
+          item.classList.add('sort-over');
+        });
+        item.addEventListener('dragleave', () => item.classList.remove('sort-over'));
+        item.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          item.classList.remove('sort-over');
+          if (!dragSquadId || dragSquadId === sq.id) return;
+          const ids = getCustomSquads().map(s => s.id);
+          const from = ids.indexOf(dragSquadId);
+          const to = ids.indexOf(sq.id);
+          if (from === -1 || to === -1) return;
+          ids.splice(from, 1);
+          ids.splice(to, 0, dragSquadId);
+          await persistSquadOrder(ids);
+        });
+      }
+
       item.addEventListener('click', (e) => {
         const renameBtn = e.target.closest('[data-rename-squad]');
         const delBtn = e.target.closest('[data-del-squad]');
@@ -255,17 +428,24 @@
           deleteSquad(delBtn.dataset.delSquad);
           return;
         }
-        activeSquadId = sq.id;
-        renderAll();
-        els.rosterViewport.scrollTo({ left: 0, behavior: 'smooth' });
+        selectTab(sq.id);
       });
+
       els.squadList.appendChild(item);
     });
   }
 
   function renderBanner() {
     if (activeSquadId === ALL_SQUAD_ID) {
-      els.squadBannerTitle.textContent = '全体学员';
+      els.squadBannerTitle.textContent = '全体人员';
+      return;
+    }
+    if (activeSquadId === FACULTY_SQUAD_ID) {
+      els.squadBannerTitle.textContent = '教职工';
+      return;
+    }
+    if (activeSquadId === UNASSIGNED_SQUAD_ID) {
+      els.squadBannerTitle.textContent = '未分组学员';
       return;
     }
     const squad = state.squads.find(s => s.id === activeSquadId);
@@ -284,15 +464,204 @@
     `;
   }
 
+  function buildCharacterCard(ch, groupChars, groupKey, allowSort) {
+    const slot = document.createElement('article');
+    slot.className = 'char-slot' + (allowSort ? ' sortable' : '');
+    slot.dataset.rank = ch.rank;
+    if (allowSort) slot.draggable = true;
+
+    const rankMeta = RANKS[ch.rank] || RANKS.RS;
+    const tagColor = TAG_COLORS[ch.grade] || '#38bdf8';
+    const majorAc = ACADEMIES[ch.majorAcademy];
+    const acGlow = majorAc ? majorAc.color : '#00e5ff';
+    const majorHtml = ch.majorAcademy ? renderAcademyChip(ch.majorAcademy, '主修', false) : '';
+    const minorHtml = ch.minorAcademy ? renderAcademyChip(ch.minorAcademy, '辅修', true) : '';
+    const showCaptain = ch.isCaptain && !isFixedSquad(ch.squadId);
+    const captainHtml = showCaptain ? `<div class="captain-badge">${CAPTAIN_ICON}<span>队长</span></div>` : '';
+
+    const adminOpsHtml = isAdmin ? `
+      <div class="card-admin-ops">
+        <button class="card-op-btn" data-edit="${ch.id}">编辑</button>
+        <button class="card-op-btn del" data-del="${ch.id}">删除</button>
+      </div>
+    ` : '';
+
+    const hasCustomImg = Boolean(ch.image && ch.image.trim());
+    const imgSrc = getCharacterImage(ch);
+    const innerPortraitHtml = hasCustomImg
+      ? ''
+      : `<img class="char-portrait" src="${imgSrc}" alt="${escapeHtml(ch.codename)}" />`;
+    const popoutPortraitHtml = hasCustomImg
+      ? `<div class="char-popout-layer"><img class="char-portrait-cutout" src="${imgSrc}" alt="${escapeHtml(ch.codename)}" /></div>`
+      : '';
+    const watermarkHtml = hasCustomImg && majorAc
+      ? `<div class="char-bg-rank-wm">${escapeHtml(ch.rank)}</div><div class="char-bg-watermark">${majorAc.icon}</div>`
+      : '';
+
+    slot.innerHTML = `
+      <div class="char-side-plate">
+        <div class="rank-badge rank-${ch.rank}" title="${rankMeta.label}">${ch.rank}</div>
+        <div class="codename-box">
+          <span class="codename-text">${escapeHtml(ch.codename)}</span>
+        </div>
+      </div>
+      <div class="char-frame-wrap" style="--ac-glow:${acGlow}">
+        <div class="char-frame">
+          <div class="char-frame-inner">
+            <div class="char-frame-techbg"></div>
+            ${watermarkHtml}
+            ${innerPortraitHtml}
+            <div class="char-overlay-grad"></div>
+            <div class="char-frame-sheen"></div>
+            <div class="char-scan-beam"></div>
+          </div>
+        </div>
+        ${popoutPortraitHtml}
+        <div class="char-hud-layer">
+          ${adminOpsHtml}
+          ${captainHtml}
+          <div class="academy-tags">${majorHtml}${minorHtml}</div>
+          <div class="grade-tag" style="--grade-color:${tagColor}">
+            <span class="grade-dot"></span>
+            <span>${escapeHtml(ch.grade)}</span>
+          </div>
+        </div>
+      </div>
+    `;
+
+    // 四层裸眼 3D 视差：鼠标移动时框体倾斜、背景反偏、透明立绘正偏
+    const frameWrap = slot.querySelector('.char-frame-wrap');
+    slot.addEventListener('mousemove', (e) => {
+      if (isDragging) return;
+      const rect = frameWrap.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width - 0.5;
+      const ny = (e.clientY - rect.top) / rect.height - 0.5;
+      frameWrap.style.setProperty('--tilt-x', `${(-ny * 13).toFixed(2)}deg`);
+      frameWrap.style.setProperty('--tilt-y', `${(nx * 13).toFixed(2)}deg`);
+      frameWrap.style.setProperty('--px', `${(nx * 14).toFixed(1)}px`);
+      frameWrap.style.setProperty('--py', `${(ny * 8).toFixed(1)}px`);
+      frameWrap.style.setProperty('--bg-px', `${(-nx * 10).toFixed(1)}px`);
+      frameWrap.style.setProperty('--bg-py', `${(-ny * 8).toFixed(1)}px`);
+    });
+    slot.addEventListener('mouseleave', () => {
+      frameWrap.style.setProperty('--tilt-x', '0deg');
+      frameWrap.style.setProperty('--tilt-y', '0deg');
+      frameWrap.style.setProperty('--px', '0px');
+      frameWrap.style.setProperty('--py', '0px');
+      frameWrap.style.setProperty('--bg-px', '0px');
+      frameWrap.style.setProperty('--bg-py', '0px');
+    });
+
+    if (allowSort) {
+      slot.addEventListener('dragstart', (e) => {
+        if (e.target.closest('button')) {
+          e.preventDefault();
+          return;
+        }
+        dragCharId = ch.id;
+        dragCharGroupKey = groupKey;
+        slot.classList.add('sort-dragging');
+        e.dataTransfer.effectAllowed = 'move';
+        e.dataTransfer.setData('text/plain', ch.id);
+      });
+      slot.addEventListener('dragend', () => {
+        dragCharId = null;
+        dragCharGroupKey = null;
+        slot.classList.remove('sort-dragging');
+        document.querySelectorAll('.char-slot.sort-over').forEach(el => el.classList.remove('sort-over'));
+      });
+      slot.addEventListener('dragover', (e) => {
+        if (!dragCharId || dragCharId === ch.id || dragCharGroupKey !== groupKey) return;
+        e.preventDefault();
+        slot.classList.add('sort-over');
+      });
+      slot.addEventListener('dragleave', () => slot.classList.remove('sort-over'));
+      slot.addEventListener('drop', async (e) => {
+        e.preventDefault();
+        slot.classList.remove('sort-over');
+        if (!dragCharId || dragCharId === ch.id || dragCharGroupKey !== groupKey) return;
+        const ids = groupChars.map(c => c.id);
+        const from = ids.indexOf(dragCharId);
+        const to = ids.indexOf(ch.id);
+        if (from === -1 || to === -1) return;
+        ids.splice(from, 1);
+        ids.splice(to, 0, dragCharId);
+        await persistCharOrder(ids);
+      });
+    }
+
+    slot.addEventListener('click', (e) => {
+      if (suppressClick) {
+        suppressClick = false;
+        return;
+      }
+      const editBtn = e.target.closest('[data-edit]');
+      const delBtn = e.target.closest('[data-del]');
+      if (editBtn) {
+        e.stopPropagation();
+        openEditor(editBtn.dataset.edit);
+        return;
+      }
+      if (delBtn) {
+        e.stopPropagation();
+        deleteCharacter(delBtn.dataset.del);
+        return;
+      }
+      openDetailModal(ch);
+    });
+
+    return slot;
+  }
+
   function renderRoster() {
     renderBanner();
+    els.rosterViewport.classList.remove('vertical-mode', 'can-drag');
+
     if (loadingMessage) {
       els.rosterTrack.className = 'roster-track centered';
-      els.rosterViewport.classList.remove('can-drag');
       els.navPrev.classList.add('hidden');
       els.navNext.classList.add('hidden');
       els.scrollHint.classList.add('hidden');
       els.rosterTrack.innerHTML = `<div style="color:#94a3b8;font-size:15px;letter-spacing:1.5px;max-width:680px;text-align:center;line-height:1.8;">${escapeHtml(loadingMessage)}</div>`;
+      return;
+    }
+
+    // 特殊视图：未分组学员（按一至四年级分四行展示）
+    if (isUnassignedSquad(activeSquadId)) {
+      els.rosterViewport.classList.add('vertical-mode');
+      els.rosterTrack.className = 'roster-track vertical-stack';
+      els.navPrev.classList.add('hidden');
+      els.navNext.classList.add('hidden');
+      els.scrollHint.classList.add('hidden');
+      els.rosterTrack.innerHTML = '';
+
+      const unassignedChars = state.characters.filter(c => c.squadId === UNASSIGNED_SQUAD_ID);
+      STUDENT_GRADES.forEach(grade => {
+        const rowChars = unassignedChars.filter(c => c.grade === grade);
+        const section = document.createElement('section');
+        section.className = 'grade-row-section';
+        section.style.setProperty('--row-color', TAG_COLORS[grade] || '#38bdf8');
+
+        const header = document.createElement('div');
+        header.className = 'grade-row-header';
+        header.innerHTML = `
+          <div class="grade-row-title"><span class="grade-dot" style="--grade-color:${TAG_COLORS[grade]}"></span><span>${grade}</span></div>
+          <div class="grade-row-count">${rowChars.length} 人</div>
+        `;
+        section.appendChild(header);
+
+        const rowScroll = document.createElement('div');
+        rowScroll.className = 'grade-row-scroll';
+        if (rowChars.length === 0) {
+          rowScroll.innerHTML = `<div class="grade-row-empty">${grade}暂无未分组学员</div>`;
+        } else {
+          rowChars.forEach(ch => {
+            rowScroll.appendChild(buildCharacterCard(ch, rowChars, `unassigned-${grade}`, isAdmin));
+          });
+        }
+        section.appendChild(rowScroll);
+        els.rosterTrack.appendChild(section);
+      });
       return;
     }
 
@@ -302,104 +671,53 @@
 
     const isOverflow = chars.length > 6;
     els.rosterTrack.className = 'roster-track ' + (isOverflow ? 'scrollable' : 'centered');
-    els.rosterViewport.classList.toggle('can-drag', isOverflow);
+    els.rosterViewport.classList.toggle('can-drag', isOverflow && !isAdmin);
     els.navPrev.classList.toggle('hidden', !isOverflow);
     els.navNext.classList.toggle('hidden', !isOverflow);
     els.scrollHint.classList.toggle('hidden', !isOverflow);
     els.rosterTrack.innerHTML = '';
 
     if (chars.length === 0) {
-      els.rosterTrack.innerHTML = '<div style="color:#64748b;font-size:15px;letter-spacing:2px;">该分组暂未录入学员档案（管理员登录后可点击右上角录入）</div>';
+      els.rosterTrack.innerHTML = '<div style="color:#64748b;font-size:15px;letter-spacing:2px;">该分组暂未录入档案（管理员登录后可点击右上角录入）</div>';
       return;
     }
 
+    const allowSort = isAdmin && activeSquadId !== ALL_SQUAD_ID;
     chars.forEach(ch => {
-      const slot = document.createElement('article');
-      slot.className = 'char-slot';
-      const rankMeta = RANKS[ch.rank] || RANKS.RS;
-      const gradeMeta = GRADES[ch.grade] || GRADES['一年级'];
-
-      const majorHtml = ch.majorAcademy ? renderAcademyChip(ch.majorAcademy, '主修', false) : '';
-      const minorHtml = ch.minorAcademy ? renderAcademyChip(ch.minorAcademy, '辅修', true) : '';
-
-      const adminOpsHtml = isAdmin ? `
-        <div class="card-admin-ops">
-          <button class="card-op-btn" data-edit="${ch.id}">编辑</button>
-          <button class="card-op-btn del" data-del="${ch.id}">删除</button>
-        </div>
-      ` : '';
-
-      const imgSrc = getCharacterImage(ch);
-
-      slot.innerHTML = `
-        <div class="char-side-plate">
-          <div class="rank-badge rank-${ch.rank}" title="${rankMeta.label}">${ch.rank}</div>
-          <div class="codename-box">
-            <span class="codename-text">${escapeHtml(ch.codename)}</span>
-          </div>
-        </div>
-        <div class="char-frame-wrap">
-          <div class="char-frame">
-            <div class="char-frame-inner">
-              <img class="char-portrait" src="${imgSrc}" alt="${escapeHtml(ch.codename)}" />
-              <div class="char-overlay-grad"></div>
-              ${adminOpsHtml}
-              <div class="char-serial">${escapeHtml(ch.serial || 'SC-000')}</div>
-              <div class="academy-tags">${majorHtml}${minorHtml}</div>
-              <div class="grade-tag" style="--grade-color:${gradeMeta.color}">
-                <span class="grade-dot"></span>
-                <span>${escapeHtml(ch.grade)}</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-
-      slot.addEventListener('click', (e) => {
-        if (suppressClick) {
-          suppressClick = false;
-          return;
-        }
-        const editBtn = e.target.closest('[data-edit]');
-        const delBtn = e.target.closest('[data-del]');
-        if (editBtn) {
-          e.stopPropagation();
-          openEditor(editBtn.dataset.edit);
-          return;
-        }
-        if (delBtn) {
-          e.stopPropagation();
-          deleteCharacter(delBtn.dataset.del);
-          return;
-        }
-        openDetailModal(ch);
-      });
-
-      els.rosterTrack.appendChild(slot);
+      els.rosterTrack.appendChild(buildCharacterCard(ch, chars, activeSquadId, allowSort));
     });
 
     updateScrollProgress();
   }
 
   function openDetailModal(ch) {
-    const squad = state.squads.find(s => s.id === ch.squadId);
+    const isFaculty = isFacultySquad(ch.squadId);
+    const squadName = isFaculty
+      ? '教职工'
+      : isUnassignedSquad(ch.squadId)
+        ? '未分组学员'
+        : (state.squads.find(s => s.id === ch.squadId)?.name || '未分配');
     const rankMeta = RANKS[ch.rank] || RANKS.RS;
     const imgSrc = getCharacterImage(ch);
     const minorRow = ch.minorAcademy
       ? `<div><strong>辅修学院：</strong>${escapeHtml(ch.minorAcademy)}</div>`
       : `<div><strong>辅修学院：</strong>无</div>`;
+    const captainRow = (ch.isCaptain && !isFixedSquad(ch.squadId))
+      ? `<div><strong>小队职务：</strong><span style="color:#fbbf24;font-weight:700;">队长</span></div>`
+      : '';
 
     els.detailBody.innerHTML = `
       <div class="detail-layout">
         <img class="detail-portrait" src="${imgSrc}" alt="${escapeHtml(ch.codename)}" />
         <div>
-          <div class="modal-tag">${escapeHtml(ch.serial || 'SC-ARCHIVE')} // ${rankMeta.label}</div>
+          <div class="modal-tag">${rankMeta.label}</div>
           <h3 class="modal-title">${escapeHtml(ch.codename)}</h3>
           <div class="detail-meta-list">
             <div><strong>等级称谓：</strong>${escapeHtml(rankMeta.name)}（${escapeHtml(ch.rank)}）</div>
             <div><strong>性　　别：</strong>${escapeHtml(ch.gender || '男')}</div>
-            <div><strong>所属小队：</strong>${escapeHtml(squad ? squad.name : '未分配')}</div>
-            <div><strong>当前年级：</strong>${escapeHtml(ch.grade)}</div>
+            <div><strong>所属分组：</strong>${escapeHtml(squadName)}</div>
+            ${captainRow}
+            <div><strong>${isFaculty ? '教职身份' : '当前年级'}：</strong>${escapeHtml(ch.grade)}</div>
             <div><strong>主修学院：</strong>${escapeHtml(ch.majorAcademy || '未设置')}</div>
             ${minorRow}
           </div>
@@ -418,10 +736,31 @@
   }
 
   function populateSquadSelect(selectedId) {
-    const targetId = selectedId === ALL_SQUAD_ID ? (state.squads[0]?.id || '') : selectedId;
-    els.charSquad.innerHTML = state.squads.map(s =>
+    const targetId = selectedId === ALL_SQUAD_ID ? UNASSIGNED_SQUAD_ID : selectedId;
+    const fixedOpts = `
+      <option value="${FACULTY_SQUAD_ID}" ${targetId === FACULTY_SQUAD_ID ? 'selected' : ''}>教职工（固定页签）</option>
+      <option value="${UNASSIGNED_SQUAD_ID}" ${targetId === UNASSIGNED_SQUAD_ID ? 'selected' : ''}>未分组学员（固定页签）</option>
+    `;
+    const customOpts = getCustomSquads().map(s =>
       `<option value="${s.id}" ${s.id === targetId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
     ).join('');
+    els.charSquad.innerHTML = fixedOpts + customOpts;
+  }
+
+  function syncGradeAndCaptainField(selectedVal) {
+    const squadId = els.charSquad.value;
+    const isFaculty = isFacultySquad(squadId);
+    const isFixed = isFixedSquad(squadId);
+
+    els.charGradeLabel.textContent = isFaculty ? '身份 *' : '年级 *';
+    const options = isFaculty ? FACULTY_ROLES : STUDENT_GRADES;
+    const current = options.includes(selectedVal) ? selectedVal : options[0];
+    els.charGrade.innerHTML = options.map(opt =>
+      `<option value="${opt}" ${opt === current ? 'selected' : ''}>${opt}</option>`
+    ).join('');
+
+    els.captainField.classList.toggle('hidden', isFixed);
+    if (isFixed) els.charIsCaptain.checked = false;
   }
 
   function populateAcademySelects(major, minor) {
@@ -435,32 +774,33 @@
   }
 
   function updateEditorPreview() {
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = '';
+    }
     if (pendingImageFile) {
-      const url = URL.createObjectURL(pendingImageFile);
-      els.charImagePreview.src = url;
+      previewObjectUrl = URL.createObjectURL(pendingImageFile);
+      els.charImagePreview.src = previewObjectUrl;
       return;
     }
     if (currentImageUrl) {
       els.charImagePreview.src = currentImageUrl;
     } else {
-      els.charImagePreview.src = makeGenderSilhouette(els.charGender.value || '男', 'SC-NEW');
+      els.charImagePreview.src = makeGenderSilhouette(els.charGender.value || '男');
     }
   }
 
   function openEditor(charId = null) {
-    if (state.squads.length === 0) {
-      alert('请先在左侧小队目录点击「+ 新增小队」创建至少一个小队。');
-      return;
-    }
     const editing = charId ? state.characters.find(c => c.id === charId) : null;
-    els.editorTitle.textContent = editing ? `编辑学员档案 · ${editing.codename}` : '录入新学员';
+    els.editorTitle.textContent = editing ? `编辑档案 · ${editing.codename}` : '录入新成员';
     els.charId.value = editing ? editing.id : '';
     els.charCodename.value = editing ? editing.codename : '';
     els.charRank.value = editing ? editing.rank : 'RS';
     els.charGender.value = editing ? (editing.gender || '男') : '男';
-    els.charGrade.value = editing ? editing.grade : '一年级';
     els.charImageFile.value = '';
     populateSquadSelect(editing ? editing.squadId : activeSquadId);
+    syncGradeAndCaptainField(editing ? editing.grade : '');
+    els.charIsCaptain.checked = editing ? Boolean(editing.isCaptain && !isFixedSquad(editing.squadId)) : false;
     populateAcademySelects(editing ? editing.majorAcademy : '攻坚', editing ? (editing.minorAcademy || '') : '');
 
     currentImageUrl = editing ? (editing.image || '') : '';
@@ -469,19 +809,61 @@
     els.editorModal.classList.remove('hidden');
   }
 
+  // 保留完整透明通道的高画质 WebP 压缩（不动透明像素，最大限制 1056x1408）
+  async function compressPortraitFile(file) {
+    const imgUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error('图片读取失败'));
+        el.src = imgUrl;
+      });
+
+      const maxW = 1056;
+      const maxH = 1408;
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+      const scale = Math.min(1, maxW / w, maxH / h);
+      w = Math.max(1, Math.round(w * scale));
+      h = Math.max(1, Math.round(h * scale));
+
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+      ctx.drawImage(img, 0, 0, w, h);
+
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/webp', 0.92));
+      if (!blob || blob.type !== 'image/webp' || blob.size >= file.size) {
+        return file;
+      }
+      const baseName = file.name.replace(/\.[^.]+$/, '');
+      return new File([blob], `${baseName}.webp`, { type: 'image/webp' });
+    } catch (err) {
+      console.warn('透明 WebP 压缩失败，已回退上传原图', err);
+      return file;
+    } finally {
+      URL.revokeObjectURL(imgUrl);
+    }
+  }
+
   async function uploadPortraitFile(file, charId) {
-    const ext = (file.name.split('.').pop() || 'png').toLowerCase().replace(/[^a-z0-9]/g, '') || 'png';
+    const optimizedFile = await compressPortraitFile(file);
+    const ext = (optimizedFile.name.split('.').pop() || 'webp').toLowerCase().replace(/[^a-z0-9]/g, '') || 'webp';
     const filePath = `${charId}_${Date.now()}.${ext}`;
-    const { error } = await sb.storage.from('portraits').upload(filePath, file, { upsert: true });
+    const { error } = await sb.storage.from('portraits').upload(filePath, optimizedFile, { upsert: true });
     if (error) throw error;
     const { data } = sb.storage.from('portraits').getPublicUrl(filePath);
     return data.publicUrl;
   }
 
   async function renameSquad(squadId) {
+    if (isFixedSquad(squadId)) return;
     const target = state.squads.find(s => s.id === squadId);
     if (!target) return;
-    const newName = prompt('请输入新的小队 / 分组名称：', target.name);
+    const newName = prompt('请输入新的小队名称：', target.name);
     if (!newName || !newName.trim() || newName.trim() === target.name) return;
     const { error } = await sb.from('squads').update({ name: newName.trim() }).eq('id', squadId);
     if (error) {
@@ -492,11 +874,12 @@
   }
 
   async function deleteSquad(squadId) {
+    if (isFixedSquad(squadId)) return;
     const target = state.squads.find(s => s.id === squadId);
     if (!target) return;
     const memberCount = state.characters.filter(c => c.squadId === squadId).length;
     const msg = memberCount > 0
-      ? `小队「${target.name}」下还有 ${memberCount} 名学员，删除小队会同时删除这些学员的档案！\n如需保留学员，请先点「取消」，将他们编辑转移到其他小队后再删。\n\n确定仍要删除吗？`
+      ? `小队「${target.name}」下还有 ${memberCount} 名成员，删除小队会同时删除这些成员的档案！\n如需保留成员，请先点「取消」，将他们编辑转移到其他小队或「未分组学员」后再删。\n\n确定仍要删除吗？`
       : `确定要删除小队「${target.name}」吗？`;
     if (!confirm(msg)) return;
     const { error } = await sb.from('squads').delete().eq('id', squadId);
@@ -504,16 +887,14 @@
       alert('删除小队失败：' + error.message);
       return;
     }
-    if (activeSquadId === squadId) {
-      activeSquadId = ALL_SQUAD_ID;
-    }
+    if (activeSquadId === squadId) activeSquadId = ALL_SQUAD_ID;
     await loadCloudData();
   }
 
   async function deleteCharacter(charId) {
     const target = state.characters.find(c => c.id === charId);
     if (!target) return;
-    if (!confirm(`确定要从云端删除学员「${target.codename}」的档案吗？`)) return;
+    if (!confirm(`确定要从云端删除「${target.codename}」的档案吗？`)) return;
     const { error } = await sb.from('characters').delete().eq('id', charId);
     if (error) {
       alert('删除失败：' + error.message);
@@ -546,6 +927,12 @@
   }
 
   // ===== 事件绑定 =====
+  if (els.dismissLandscapeBtn && els.landscapePrompt) {
+    els.dismissLandscapeBtn.addEventListener('click', () => {
+      els.landscapePrompt.classList.add('dismissed');
+    });
+  }
+
   els.stage.addEventListener('mouseenter', () => setSidebarCollapsed(true));
   els.rosterViewport.addEventListener('mouseenter', () => setSidebarCollapsed(true));
   els.sidebarTrigger.addEventListener('mouseenter', () => setSidebarCollapsed(false));
@@ -561,21 +948,22 @@
   els.navNext.addEventListener('click', () => els.rosterViewport.scrollBy({ left: 620, behavior: 'smooth' }));
   els.rosterViewport.addEventListener('scroll', updateScrollProgress);
   els.rosterViewport.addEventListener('wheel', (e) => {
+    if (isUnassignedSquad(activeSquadId)) return;
     if (els.rosterViewport.scrollWidth > els.rosterViewport.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
       e.preventDefault();
       els.rosterViewport.scrollLeft += e.deltaY * 1.35;
     }
   }, { passive: false });
 
-  // 鼠标按住拖拽横向滑动
+  // 非管理员状态下支持鼠标按住拖拽横向滑动（管理员状态下保留给卡片拖拽排序）
   let isDragging = false;
   let dragStartX = 0;
   let dragStartScrollLeft = 0;
   let dragMoved = false;
 
   els.rosterViewport.addEventListener('mousedown', (e) => {
-    if (e.button !== 0) return;
-    if (e.target.closest('button')) return;
+    if (isAdmin || isUnassignedSquad(activeSquadId)) return;
+    if (e.button !== 0 || e.target.closest('button')) return;
     if (els.rosterViewport.scrollWidth <= els.rosterViewport.clientWidth) return;
     isDragging = true;
     dragMoved = false;
@@ -601,7 +989,7 @@
     }
   });
 
-  // 管理员登录与登出（Supabase Auth）
+  // 管理员登录与登出
   els.adminBtn.addEventListener('click', () => {
     if (isAdmin) {
       openEditor(null);
@@ -632,7 +1020,8 @@
     isAdmin = true;
     els.adminPwd.value = '';
     els.loginModal.classList.add('hidden');
-    renderAll();
+    await ensureFixedSquadsInDb();
+    await loadCloudData();
   });
 
   els.logoutBtn.addEventListener('click', async () => {
@@ -642,13 +1031,14 @@
   });
 
   els.addCharBtn.addEventListener('click', () => openEditor(null));
+  els.batchImportBtn.addEventListener('click', () => openBatchModal('roster'));
   els.refreshBtn.addEventListener('click', () => loadCloudData());
 
   els.addSquadBtn.addEventListener('click', async () => {
-    const name = prompt('请输入新小队 / 分组名称（例如：一年级暂无小队）：');
+    const name = prompt('请输入新小队名称：');
     if (!name || !name.trim()) return;
     const id = 'sq-' + Date.now();
-    const sortOrder = state.squads.length + 1;
+    const sortOrder = getCustomSquads().length + 1;
     const { error } = await sb.from('squads').insert({ id, name: name.trim(), sort_order: sortOrder });
     if (error) {
       alert('新增小队失败：' + error.message);
@@ -658,6 +1048,7 @@
     await loadCloudData();
   });
 
+  els.charSquad.addEventListener('change', () => syncGradeAndCaptainField(els.charGrade.value));
   els.charGender.addEventListener('change', updateEditorPreview);
 
   els.charImageFile.addEventListener('change', (e) => {
@@ -686,8 +1077,11 @@
     els.saveCharBtn.disabled = true;
     els.saveCharBtn.textContent = '上传保存中...';
     try {
+      await ensureFixedSquadsInDb();
       const existingId = els.charId.value;
       const id = existingId || ('c-' + Date.now());
+      const squadId = els.charSquad.value;
+      const setCaptain = !isFixedSquad(squadId) && els.charIsCaptain.checked;
       let finalImageUrl = currentImageUrl;
 
       if (pendingImageFile) {
@@ -695,28 +1089,35 @@
       }
 
       const existing = existingId ? state.characters.find(c => c.id === existingId) : null;
+      const sameGroupCount = state.characters.filter(c => c.squadId === squadId).length;
       const row = {
         id,
-        squad_id: els.charSquad.value,
+        squad_id: squadId,
         codename: els.charCodename.value.trim().slice(0, 6),
         rank: els.charRank.value,
         gender: els.charGender.value,
         grade: els.charGrade.value,
         major_academy: major,
         minor_academy: minor,
-        serial: existing ? existing.serial : ('SC-' + String(state.characters.length + 101)),
+        serial: '',
         image_url: finalImageUrl
       };
+      if (hasExtendedCols) {
+        row.sort_order = existing ? existing.sortOrder : (sameGroupCount + 1);
+        row.is_captain = setCaptain;
+      }
+
+      // 如果设为队长，先清除该小队其他人的队长标记（每队仅 1 名队长）
+      if (setCaptain && hasExtendedCols) {
+        await sb.from('characters').update({ is_captain: false }).eq('squad_id', squadId);
+      }
 
       const { error } = existingId
         ? await sb.from('characters').update(row).eq('id', id)
         : await sb.from('characters').insert(row);
-
       if (error) throw error;
 
-      if (activeSquadId !== ALL_SQUAD_ID) {
-        activeSquadId = row.squad_id;
-      }
+      if (activeSquadId !== ALL_SQUAD_ID) activeSquadId = squadId;
       els.editorModal.classList.add('hidden');
       await loadCloudData();
     } catch (err) {
@@ -724,6 +1125,309 @@
     } finally {
       els.saveCharBtn.disabled = false;
       els.saveCharBtn.textContent = '保存档案';
+    }
+  });
+
+  // ===== 批量导入小队与人员 + 批量传图 =====
+  function switchBatchTab(tab) {
+    document.querySelectorAll('[data-batch-tab]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.batchTab === tab);
+    });
+    els.batchPaneRoster.classList.toggle('hidden', tab !== 'roster');
+    els.batchPaneImages.classList.toggle('hidden', tab !== 'images');
+  }
+
+  function openBatchModal(tab = 'roster') {
+    switchBatchTab(tab);
+    els.batchModal.classList.remove('hidden');
+    parseBatchRosterText();
+  }
+
+  document.querySelectorAll('[data-batch-tab]').forEach(btn => {
+    btn.addEventListener('click', () => switchBatchTab(btn.dataset.batchTab));
+  });
+
+  function normalizeRank(val) {
+    const s = String(val || '').trim().toUpperCase();
+    if (['RS', 'BE', 'RE', 'NE'].includes(s)) return s;
+    if (s.includes('预备')) return 'RS';
+    if (s.includes('新人')) return 'BE';
+    if (s.includes('正式')) return 'RE';
+    if (s.includes('中坚')) return 'NE';
+    return '';
+  }
+
+  function normalizeGradeOrRole(val, isFaculty) {
+    const s = String(val || '').trim();
+    if (isFaculty) {
+      if (s.includes('院长')) return '院长';
+      return '教师';
+    }
+    if (STUDENT_GRADES.includes(s)) return s;
+    if (s === '1' || s === '一') return '一年级';
+    if (s === '2' || s === '二') return '二年级';
+    if (s === '3' || s === '三') return '三年级';
+    if (s === '4' || s === '四') return '四年级';
+    return '一年级';
+  }
+
+  function normalizeAcademy(val) {
+    const s = String(val || '').trim().replace(/学院$/, '');
+    if (!s || s === '无' || s === '-' || s === '无辅修') return '';
+    return ACADEMIES[s] ? s : '';
+  }
+
+  function parseBatchRosterText() {
+    const raw = (els.batchTextInput.value || '').trim();
+    parsedBatchRows = [];
+    if (!raw) {
+      els.batchRosterSummary.textContent = '等待输入数据...';
+      els.batchRosterPreviewWrap.classList.add('hidden');
+      els.runBatchRosterBtn.disabled = true;
+      return;
+    }
+
+    const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+    const validAcademies = Object.keys(ACADEMIES);
+    const overwrite = els.batchOverwriteDup.checked;
+
+    lines.forEach((line, idx) => {
+      const cols = line.includes('\t')
+        ? line.split('\t').map(c => c.trim())
+        : line.split(/[,，]/).map(c => c.trim());
+
+      if (idx === 0 && (cols[0].includes('小队') || cols[0].includes('分组') || cols[1]?.includes('代号'))) return;
+
+      const rawSquad = cols[0] || '';
+      const isFaculty = rawSquad === '教职工';
+      const isUnassigned = rawSquad === '未分组学员' || rawSquad === '未分组';
+      const squadName = isUnassigned ? '未分组学员' : rawSquad;
+      const codename = (cols[1] || '').slice(0, 6);
+      const rank = normalizeRank(cols[2]);
+      const gender = (cols[3] || '').includes('女') ? '女' : '男';
+      const grade = normalizeGradeOrRole(cols[4], isFaculty);
+      const major = normalizeAcademy(cols[5]);
+      const minorRaw = normalizeAcademy(cols[6]);
+      const minor = minorRaw && minorRaw !== major ? minorRaw : '';
+
+      let error = '';
+      if (!squadName) error = '缺少小队/分组';
+      else if (!codename) error = '缺少代号';
+      else if (!rank) error = '等级需为 RS/BE/RE/NE';
+      else if (!major) error = `主修需为 ${validAcademies.join('/')}`;
+
+      const existing = state.characters.find(c => c.codename === codename);
+      let status = 'ok';
+      let statusText = '新增';
+      if (error) {
+        status = 'err';
+        statusText = error;
+      } else if (existing) {
+        status = overwrite ? 'warn' : 'err';
+        statusText = overwrite ? '覆盖更新' : '代号重复(跳过)';
+      }
+
+      parsedBatchRows.push({
+        squadName, isFaculty, isUnassigned, codename, rank: rank || cols[2] || '', gender, grade,
+        major: major || cols[5] || '', minor, status, statusText,
+        existingId: existing ? existing.id : null
+      });
+    });
+
+    const okRows = parsedBatchRows.filter(r => r.status !== 'err');
+    const newSquads = [...new Set(okRows.filter(r => !r.isFaculty && !r.isUnassigned).map(r => r.squadName))]
+      .filter(name => !state.squads.some(s => s.name === name));
+
+    els.batchRosterSummary.textContent =
+      `共识别 ${parsedBatchRows.length} 行：可导入 ${okRows.length} 人` +
+      (newSquads.length ? `（将自动新建 ${newSquads.length} 个小队：${newSquads.join('、')}）` : '');
+
+    els.batchRosterPreviewBody.innerHTML = parsedBatchRows.map(r => `
+      <tr>
+        <td class="tag-${r.status}">${escapeHtml(r.statusText)}</td>
+        <td>${escapeHtml(r.squadName)}</td>
+        <td>${escapeHtml(r.codename)}</td>
+        <td>${escapeHtml(r.rank)}</td>
+        <td>${escapeHtml(r.gender)}</td>
+        <td>${escapeHtml(r.grade)}</td>
+        <td>${escapeHtml(r.major)}</td>
+        <td>${escapeHtml(r.minor || '无')}</td>
+      </tr>
+    `).join('');
+
+    els.batchRosterPreviewWrap.classList.toggle('hidden', parsedBatchRows.length === 0);
+    els.runBatchRosterBtn.disabled = okRows.length === 0;
+  }
+
+  els.batchTextInput.addEventListener('input', parseBatchRosterText);
+  els.batchOverwriteDup.addEventListener('change', parseBatchRosterText);
+
+  els.fillBatchSampleBtn.addEventListener('click', () => {
+    els.batchTextInput.value = [
+      '小队/分组\t代号\t等级\t性别\t年级/身份\t主修学院\t辅修学院',
+      '教职工\t苍穹院长\tNE\t男\t院长\t研究\t',
+      '苍穹先遣队\t白鸦\tNE\t男\t四年级\t攻坚\t侦查',
+      '苍穹先遣队\t霜语\tRE\t女\t二年级\t研究\t辅助',
+      '未分组学员\t千纸鹤\tBE\t女\t一年级\t辅助\t医疗'
+    ].join('\n');
+    parseBatchRosterText();
+  });
+
+  els.downloadTemplateBtn.addEventListener('click', () => {
+    const csv = '\uFEFF小队/分组,代号,等级(RS/BE/RE/NE),性别(男/女),年级(一~四年级)或教职身份(院长/教师),主修学院,辅修学院(可空)\n' +
+      '教职工,苍穹院长,NE,男,院长,研究,\n' +
+      '苍穹先遣队,白鸦,NE,男,四年级,攻坚,侦查\n' +
+      '未分组学员,青铃,RS,女,一年级,医疗,\n';
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'SCAR人员批量导入模板.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  els.runBatchRosterBtn.addEventListener('click', async () => {
+    const validRows = parsedBatchRows.filter(r => r.status !== 'err');
+    if (validRows.length === 0) return;
+    els.runBatchRosterBtn.disabled = true;
+    els.runBatchRosterBtn.textContent = '正在写入云端...';
+
+    try {
+      await ensureFixedSquadsInDb();
+      const squadMap = new Map(state.squads.map(s => [s.name, s.id]));
+      squadMap.set('教职工', FACULTY_SQUAD_ID);
+      squadMap.set('未分组学员', UNASSIGNED_SQUAD_ID);
+
+      const missingSquadNames = [...new Set(validRows.filter(r => !r.isFaculty && !r.isUnassigned).map(r => r.squadName))]
+        .filter(n => !squadMap.has(n));
+      if (missingSquadNames.length > 0) {
+        const baseOrder = getCustomSquads().length + 1;
+        const newSquadRows = missingSquadNames.map((name, i) => {
+          const id = `sq-${Date.now()}-${i}`;
+          squadMap.set(name, id);
+          return { id, name, sort_order: baseOrder + i };
+        });
+        const { error: sqErr } = await sb.from('squads').insert(newSquadRows);
+        if (sqErr) throw sqErr;
+      }
+
+      const toInsert = [];
+      const toUpdate = [];
+      validRows.forEach((r, i) => {
+        const squad_id = r.isFaculty ? FACULTY_SQUAD_ID : r.isUnassigned ? UNASSIGNED_SQUAD_ID : squadMap.get(r.squadName);
+        if (r.existingId) {
+          toUpdate.push({
+            id: r.existingId,
+            squad_id,
+            codename: r.codename,
+            rank: r.rank,
+            gender: r.gender,
+            grade: r.grade,
+            major_academy: r.major,
+            minor_academy: r.minor
+          });
+        } else {
+          const item = {
+            id: `c-${Date.now()}-${i}`,
+            squad_id,
+            codename: r.codename,
+            rank: r.rank,
+            gender: r.gender,
+            grade: r.grade,
+            major_academy: r.major,
+            minor_academy: r.minor,
+            serial: '',
+            image_url: ''
+          };
+          if (hasExtendedCols) {
+            item.sort_order = state.characters.length + i + 1;
+            item.is_captain = false;
+          }
+          toInsert.push(item);
+        }
+      });
+
+      if (toInsert.length > 0) {
+        const { error } = await sb.from('characters').insert(toInsert);
+        if (error) throw error;
+      }
+      for (const u of toUpdate) {
+        const { id, ...fields } = u;
+        const { error } = await sb.from('characters').update(fields).eq('id', id);
+        if (error) throw error;
+      }
+
+      await loadCloudData();
+      els.batchTextInput.value = '';
+      parseBatchRosterText();
+      alert(`批量导入完成！新增 ${toInsert.length} 人，更新 ${toUpdate.length} 人。\n接下来可以切换到「2. 批量上传人物立绘」按代号批量传图。`);
+      switchBatchTab('images');
+    } catch (err) {
+      alert('批量导入失败：' + (err.message || err));
+    } finally {
+      els.runBatchRosterBtn.disabled = false;
+      els.runBatchRosterBtn.textContent = '确认批量导入';
+    }
+  });
+
+  els.batchImageFiles.addEventListener('change', () => {
+    const files = Array.from(els.batchImageFiles.files || []);
+    matchedBatchImages = files.map(file => {
+      const baseName = file.name.replace(/\.[^.]+$/, '').trim();
+      const ch = state.characters.find(c => c.codename === baseName);
+      return { file, baseName, char: ch || null };
+    });
+
+    const okCount = matchedBatchImages.filter(m => m.char).length;
+    els.batchImageSummary.textContent = files.length
+      ? `共选择 ${files.length} 张图片：成功匹配 ${okCount} 人，未匹配 ${files.length - okCount} 张（请确保文件名与代号一致，如「白鸦.png」）`
+      : '尚未选择图片文件';
+
+    els.batchImagePreviewBody.innerHTML = matchedBatchImages.map(m => `
+      <tr>
+        <td>${escapeHtml(m.file.name)}</td>
+        <td class="${m.char ? 'tag-ok' : 'tag-err'}">${m.char ? '已匹配' : '未找到该代号'}</td>
+        <td>${m.char ? escapeHtml(m.char.codename + '（' + m.char.rank + '）') : '—'}</td>
+      </tr>
+    `).join('');
+
+    els.batchImagePreviewWrap.classList.toggle('hidden', files.length === 0);
+    els.runBatchImagesBtn.disabled = okCount === 0;
+  });
+
+  els.runBatchImagesBtn.addEventListener('click', async () => {
+    const tasks = matchedBatchImages.filter(m => m.char);
+    if (tasks.length === 0) return;
+    els.runBatchImagesBtn.disabled = true;
+    let done = 0;
+    const failed = [];
+
+    for (const t of tasks) {
+      els.runBatchImagesBtn.textContent = `上传中 (${done + 1}/${tasks.length})...`;
+      try {
+        const url = await uploadPortraitFile(t.file, t.char.id);
+        const { error } = await sb.from('characters').update({ image_url: url }).eq('id', t.char.id);
+        if (error) throw error;
+        done++;
+      } catch (err) {
+        failed.push(`${t.file.name}: ${err.message || err}`);
+      }
+    }
+
+    await loadCloudData();
+    els.runBatchImagesBtn.disabled = false;
+    els.runBatchImagesBtn.textContent = '开始批量上传';
+    els.batchImageFiles.value = '';
+    matchedBatchImages = [];
+    els.batchImagePreviewWrap.classList.add('hidden');
+    els.batchImageSummary.textContent = `已完成上传：成功 ${done} 张` + (failed.length ? `，失败 ${failed.length} 张` : '');
+
+    if (failed.length) {
+      alert(`成功 ${done} 张，失败 ${failed.length} 张：\n` + failed.join('\n'));
+    } else {
+      alert(`全部 ${done} 张立绘已上传完成！`);
+      els.batchModal.classList.add('hidden');
     }
   });
 

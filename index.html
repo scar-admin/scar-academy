@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>斯卡尔学院学员档案 // SCAR ACADEMY ARCHIVE</title>
   <link rel="stylesheet" href="styles.css" />
 </head>
@@ -12,6 +12,24 @@
   <div class="bg-glow bg-glow-1"></div>
   <div class="bg-glow bg-glow-2"></div>
   <div class="scanlines"></div>
+
+  <!-- 手机竖屏横置提示遮罩 -->
+  <div class="landscape-prompt" id="landscapePrompt">
+    <div class="landscape-box">
+      <div class="rotate-phone-icon">
+        <svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2.2">
+          <rect x="18" y="8" width="28" height="48" rx="4" />
+          <line x1="28" y1="50" x2="36" y2="50" stroke-linecap="round" />
+          <path d="M52 24 C56 30, 56 38, 50 44" stroke-dasharray="3 3" />
+          <polyline points="50 38 50 44 56 44" />
+        </svg>
+      </div>
+      <div class="landscape-tag">SCAR ACADEMY // DISPLAY NOTICE</div>
+      <h2 class="landscape-title">请将手机横屏查看</h2>
+      <p class="landscape-desc">斯卡尔学院学员档案采用宽屏战术档案库布局，旋转手机至横屏后可获得完整浏览体验。</p>
+      <button type="button" class="cyber-btn" id="dismissLandscapeBtn">仍然竖屏查看</button>
+    </div>
+  </div>
 
   <!-- 顶部 HUD 栏 -->
   <header class="top-hud">
@@ -86,10 +104,11 @@
     <div class="admin-bar hidden" id="adminBar">
       <div class="admin-bar-left">
         <span class="admin-pill">ADMIN AUTHENTICATED</span>
-        <span>维护模式已开启：可新增/编辑/删除学员，点击卡片右上角操作</span>
+        <span>维护模式：可拖拽调整小队/人员顺序，或点击卡片左上角操作</span>
       </div>
       <div class="admin-bar-right">
         <button class="cyber-btn primary" id="addCharBtn">+ 录入新学员</button>
+        <button class="cyber-btn accent" id="batchImportBtn">批量导入 / 传图</button>
         <button class="cyber-btn" id="exportBtn">导出备份 JSON</button>
         <button class="cyber-btn" id="refreshBtn">刷新云端数据</button>
         <button class="cyber-btn danger" id="logoutBtn">退出维护</button>
@@ -200,19 +219,28 @@
                 </select>
               </div>
               <div class="form-group">
-                <label for="charGrade">年级 *</label>
+                <label for="charGrade" id="charGradeLabel">年级 *</label>
                 <select id="charGrade" required>
                   <option value="一年级">一年级</option>
                   <option value="二年级">二年级</option>
                   <option value="三年级">三年级</option>
-                  <option value="特招生">特招生</option>
+                  <option value="四年级">四年级</option>
                 </select>
               </div>
             </div>
 
-            <div class="form-group">
-              <label for="charSquad">所属小队 / 分组 *</label>
-              <select id="charSquad" required></select>
+            <div class="form-row">
+              <div class="form-group">
+                <label for="charSquad">所属小队 / 分组 *</label>
+                <select id="charSquad" required></select>
+              </div>
+              <div class="form-group captain-field" id="captainField">
+                <label>小队职务</label>
+                <label class="checkbox-inline captain-check">
+                  <input type="checkbox" id="charIsCaptain" />
+                  <span>设为本小队队长（每队仅 1 人）</span>
+                </label>
+              </div>
             </div>
 
             <div class="form-row">
@@ -248,6 +276,74 @@
           <button type="submit" class="cyber-btn primary" id="saveCharBtn">保存档案</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- 批量导入小队/人员 & 批量上传立绘弹窗 -->
+  <div class="modal-backdrop hidden" id="batchModal">
+    <div class="modal-panel batch-panel">
+      <button class="modal-close" data-close="batchModal">×</button>
+      <div class="modal-tag">BATCH ARCHIVE IMPORT // ADMIN TOOL</div>
+      <h3 class="modal-title">批量导入与批量传图</h3>
+
+      <div class="batch-tabs">
+        <button type="button" class="batch-tab active" data-batch-tab="roster">1. 批量导入小队与人员</button>
+        <button type="button" class="batch-tab" data-batch-tab="images">2. 批量上传人物立绘</button>
+      </div>
+
+      <!-- 标签页 1：批量导入名单 -->
+      <div class="batch-pane" id="batchPaneRoster">
+        <p class="batch-tip">
+          直接从 <strong>Excel / 腾讯文档表格</strong> 复制粘贴到下方（也支持逗号分隔），每行一人，列顺序：<br/>
+          <code>小队/分组名称</code>、<code>代号</code>、<code>等级(RS/BE/RE/NE)</code>、<code>性别(男/女)</code>、<code>年级(一~四年级)或教职身份(院长/教师)</code>、<code>主修学院</code>、<code>辅修学院(可空)</code><br/>
+          分组填 <code>未分组学员</code> 或 <code>教职工</code> 会自动归入固定页签；填新小队名会自动建队。
+        </p>
+        <div class="batch-toolbar">
+          <button type="button" class="cyber-btn" id="fillBatchSampleBtn">填入示例数据</button>
+          <button type="button" class="cyber-btn" id="downloadTemplateBtn">下载 Excel 模板 (.csv)</button>
+          <label class="checkbox-inline" style="margin-left:auto;">
+            <input type="checkbox" id="batchOverwriteDup" checked />
+            <span>同名代号时覆盖更新</span>
+          </label>
+        </div>
+        <textarea id="batchTextInput" class="batch-textarea" rows="7" placeholder="示例（直接从 Excel 粘贴即可）：&#10;苍穹先遣队&#9;白鸦&#9;NE&#9;男&#9;三年级&#9;攻坚&#9;侦查&#10;苍穹先遣队&#9;霜语&#9;RE&#9;女&#9;二年级&#9;研究&#9;辅助"></textarea>
+        <div class="batch-summary" id="batchRosterSummary">等待输入数据...</div>
+        <div class="batch-preview-wrap hidden" id="batchRosterPreviewWrap">
+          <table class="batch-table">
+            <thead>
+              <tr><th>状态</th><th>小队</th><th>代号</th><th>等级</th><th>性别</th><th>年级</th><th>主修</th><th>辅修</th></tr>
+            </thead>
+            <tbody id="batchRosterPreviewBody"></tbody>
+          </table>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="cyber-btn" data-close="batchModal">关闭</button>
+          <button type="button" class="cyber-btn primary" id="runBatchRosterBtn" disabled>确认批量导入</button>
+        </div>
+      </div>
+
+      <!-- 标签页 2：批量上传立绘 -->
+      <div class="batch-pane hidden" id="batchPaneImages">
+        <p class="batch-tip">
+          将立绘图片以<strong>人物代号</strong>命名（例如 <code>白鸦.png</code>、<code>霜语.png</code>），一次选中多张图片即可自动匹配对应学员并上传到云端。
+        </p>
+        <div class="batch-toolbar">
+          <input type="file" id="batchImageFiles" accept="image/*" multiple />
+        </div>
+        <div class="batch-summary" id="batchImageSummary">尚未选择图片文件（请先导入学员名单，再批量上传对应代号命名的图片）</div>
+        <div class="batch-preview-wrap hidden" id="batchImagePreviewWrap">
+          <table class="batch-table">
+            <thead>
+              <tr><th>文件名</th><th>匹配状态</th><th>对应学员</th></tr>
+            </thead>
+            <tbody id="batchImagePreviewBody"></tbody>
+          </table>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="cyber-btn" data-close="batchModal">关闭</button>
+          <button type="button" class="cyber-btn primary" id="runBatchImagesBtn" disabled>开始批量上传</button>
+        </div>
+      </div>
     </div>
   </div>
 
