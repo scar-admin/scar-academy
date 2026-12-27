@@ -10,26 +10,32 @@
 
   const ACADEMIES = {
     '攻坚': {
+      fullName: '作战与攻坚',
       color: '#ef4444',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.5 17.5L3 6V3h3l11.5 11.5"/><path d="M13 19l6-6"/><path d="M16 16l4 4"/><path d="M19 21l2-2"/></svg>'
     },
     '辅助': {
+      fullName: '辅助与战术',
       color: '#f59e0b',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15 9 22 12 15 15 12 22 9 15 2 12 9 9 12 2"/></svg>'
     },
     '侦查': {
+      fullName: '侦查与通讯',
       color: '#06b6d4',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>'
     },
     '医疗': {
+      fullName: '医疗与支援',
       color: '#10b981',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 7v10M7 12h10"/></svg>'
     },
     '工程': {
+      fullName: '工程与后勤',
       color: '#f97316',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>'
     },
     '研究': {
+      fullName: '研究与开发',
       color: '#a855f7',
       icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3h6M10 3v6.5L4.5 19a1.5 1.5 0 0 0 1.3 2.25h12.4A1.5 1.5 0 0 0 19.5 19L14 9.5V3"/><path d="M7.5 15h9"/></svg>'
     }
@@ -145,7 +151,7 @@
   let state = { squads: [], characters: [] };
   let activeSquadId = ALL_SQUAD_ID;
   let isAdmin = false;
-  let sidebarPinned = false;
+  let sidebarCollapsed = true;
   let currentImageUrl = '';
   let pendingImageFile = null;
   let previewObjectUrl = '';
@@ -165,7 +171,8 @@
     dismissLandscapeBtn: document.getElementById('dismissLandscapeBtn'),
     sidebar: document.getElementById('sidebar'),
     sidebarTrigger: document.getElementById('sidebarTrigger'),
-    pinBtn: document.getElementById('pinBtn'),
+    closeSidebarBtn: document.getElementById('closeSidebarBtn'),
+    squadBanner: document.getElementById('squadBanner'),
     squadList: document.getElementById('squadList'),
     totalStudents: document.getElementById('totalStudents'),
     addSquadBtn: document.getElementById('addSquadBtn'),
@@ -237,9 +244,55 @@
   };
 
   function setSidebarCollapsed(collapsed) {
-    if (sidebarPinned && collapsed) return;
+    sidebarCollapsed = collapsed;
     els.sidebar.classList.toggle('collapsed', collapsed);
     els.sidebarTrigger.classList.toggle('visible', collapsed);
+    document.body.classList.toggle('sidebar-open', !collapsed);
+    requestAnimationFrame(updateResponsiveCardSizing);
+    setTimeout(updateResponsiveCardSizing, 380);
+  }
+
+  // 动态分辨率自适应计算：确保不同分辨率与系统缩放（125%/150%）下，6 人小队都能在一屏内完整展示且高度不溢出
+  function updateResponsiveCardSizing() {
+    const vp = els.rosterViewport;
+    if (!vp) return;
+
+    // 仅在单行小队/教职工界面执行 6 人同屏精确自适应；全体人员(双行)与未分组(四行)清理覆盖变量使用各自布局
+    if (activeSquadId === ALL_SQUAD_ID || isUnassignedSquad(activeSquadId)) {
+      ['--card-w', '--side-w', '--side-gap', '--slot-gap', '--vp-pad-x', '--rank-fs', '--code-fs', '--code-min-h']
+        .forEach(k => vp.style.removeProperty(k));
+      return;
+    }
+
+    const vw = window.innerWidth;
+    const sidebarReserve = (!sidebarCollapsed && vw > 960) ? 276 : 0;
+    const availW = Math.max(320, vw - sidebarReserve);
+    const availH = Math.max(240, vp.clientHeight || (window.innerHeight - 130));
+
+    const padX = Math.round(Math.max(14, Math.min(38, availW * 0.022)));
+    const slotGap = Math.round(Math.max(10, Math.min(24, availW * 0.013)));
+    const sideGap = availW < 1280 ? 5 : 7;
+    const sideW = Math.round(Math.max(28, Math.min(48, availW * 0.027)));
+
+    // 6 人一屏总宽度公式：6 * (sideW + sideGap + cardW) + 5 * slotGap + 2 * padX + 20 <= availW
+    const maxCardByWidth = Math.floor((availW - 2 * padX - 20 - 5 * slotGap) / 6 - sideW - sideGap);
+    // 3:4 比例高度约束（预留顶部破框出画空间）
+    const maxCardByHeight = Math.floor((availH - 58) * (1056 / 1408));
+
+    const cardW = Math.max(92, Math.min(276, maxCardByWidth, maxCardByHeight));
+    const finalSideW = Math.max(26, Math.min(sideW, Math.round(cardW * 0.21)));
+    const rankFs = Math.max(12, Math.min(21, Math.round(finalSideW * 0.44)));
+    const codeFs = Math.max(12, Math.min(18, Math.round(finalSideW * 0.39)));
+    const codeMinH = Math.max(66, Math.min(122, Math.round(cardW * 0.48)));
+
+    vp.style.setProperty('--vp-pad-x', `${padX}px`);
+    vp.style.setProperty('--slot-gap', `${slotGap}px`);
+    vp.style.setProperty('--side-gap', `${sideGap}px`);
+    vp.style.setProperty('--side-w', `${finalSideW}px`);
+    vp.style.setProperty('--card-w', `${cardW}px`);
+    vp.style.setProperty('--rank-fs', `${rankFs}px`);
+    vp.style.setProperty('--code-fs', `${codeFs}px`);
+    vp.style.setProperty('--code-min-h', `${codeMinH}px`);
   }
 
   async function ensureFixedSquadsInDb() {
@@ -250,7 +303,7 @@
       missing.push({ id: FACULTY_SQUAD_ID, name: '教职工', sort_order: -20 });
     }
     if (!existingIds.has(UNASSIGNED_SQUAD_ID)) {
-      missing.push({ id: UNASSIGNED_SQUAD_ID, name: '未分组学员', sort_order: -10 });
+      missing.push({ id: UNASSIGNED_SQUAD_ID, name: '暂无小队', sort_order: -10 });
     }
     if (missing.length > 0) {
       await sb.from('squads').upsert(missing, { onConflict: 'id' });
@@ -330,7 +383,7 @@
     activeSquadId = tabId;
     renderAll();
     els.rosterViewport.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
-    if (window.innerWidth <= 960 && !sidebarPinned) {
+    if (window.innerWidth <= 960) {
       setSidebarCollapsed(true);
     }
   }
@@ -382,7 +435,7 @@
 
     els.squadList.appendChild(createFixedNavBtn(ALL_SQUAD_ID, '全体人员', state.characters.length));
     els.squadList.appendChild(createFixedNavBtn(FACULTY_SQUAD_ID, '教职工', facultyCount));
-    els.squadList.appendChild(createFixedNavBtn(UNASSIGNED_SQUAD_ID, '未分组学员', unassignedCount));
+    els.squadList.appendChild(createFixedNavBtn(UNASSIGNED_SQUAD_ID, '暂无小队', unassignedCount));
 
     const divider = document.createElement('div');
     divider.className = 'squad-divider';
@@ -483,7 +536,7 @@
       return;
     }
     if (activeSquadId === UNASSIGNED_SQUAD_ID) {
-      els.squadBannerTitle.textContent = '未分组学员';
+      els.squadBannerTitle.textContent = '暂无小队';
       return;
     }
     const squad = state.squads.find(s => s.id === activeSquadId);
@@ -692,7 +745,7 @@
         const rowScroll = document.createElement('div');
         rowScroll.className = 'grade-row-scroll';
         if (rowChars.length === 0) {
-          rowScroll.innerHTML = `<div class="grade-row-empty">${grade}暂无未分组学员</div>`;
+          rowScroll.innerHTML = `<div class="grade-row-empty">${grade}暂无无小队学员</div>`;
         } else {
           rowChars.forEach(ch => {
             rowScroll.appendChild(buildCharacterCard(ch, rowChars, `unassigned-${grade}`, isAdmin));
@@ -733,7 +786,13 @@
       els.rosterTrack.appendChild(buildCharacterCard(ch, chars, activeSquadId, allowSort));
     });
 
+    updateResponsiveCardSizing();
     updateScrollProgress();
+  }
+
+  function getAcademyFullName(shortName) {
+    if (!shortName) return '';
+    return ACADEMIES[shortName]?.fullName || shortName;
   }
 
   function openDetailModal(ch) {
@@ -741,16 +800,12 @@
     const squadName = isFaculty
       ? '教职工'
       : isUnassignedSquad(ch.squadId)
-        ? '未分组学员'
-        : (state.squads.find(s => s.id === ch.squadId)?.name || '未分配');
+        ? '暂无'
+        : (state.squads.find(s => s.id === ch.squadId)?.name || '暂无');
     const rankMeta = RANKS[ch.rank] || RANKS.RS;
     const imgSrc = getCharacterImage(ch);
-    const minorRow = ch.minorAcademy
-      ? `<div><strong>辅修学院：</strong>${escapeHtml(ch.minorAcademy)}</div>`
-      : `<div><strong>辅修学院：</strong>无</div>`;
-    const captainRow = (ch.isCaptain && !isFixedSquad(ch.squadId))
-      ? `<div><strong>小队职务：</strong><span style="color:#fbbf24;font-weight:700;">队长</span></div>`
-      : '';
+    const majorFull = ch.majorAcademy ? getAcademyFullName(ch.majorAcademy) : '未设置';
+    const minorFull = ch.minorAcademy ? getAcademyFullName(ch.minorAcademy) : '无';
 
     els.detailBody.innerHTML = `
       <div class="detail-layout">
@@ -759,13 +814,12 @@
           <div class="modal-tag">${rankMeta.label}</div>
           <h3 class="modal-title">${escapeHtml(ch.codename)}</h3>
           <div class="detail-meta-list">
-            <div><strong>等级称谓：</strong>${escapeHtml(rankMeta.name)}（${escapeHtml(ch.rank)}）</div>
+            <div><strong>评　　级：</strong>${escapeHtml(rankMeta.name)}（${escapeHtml(ch.rank)}）</div>
             <div><strong>性　　别：</strong>${escapeHtml(ch.gender || '男')}</div>
-            <div><strong>所属分组：</strong>${escapeHtml(squadName)}</div>
-            ${captainRow}
+            <div><strong>小　　队：</strong>${escapeHtml(squadName)}</div>
             <div><strong>${isFaculty ? '教职身份' : '当前年级'}：</strong>${escapeHtml(ch.grade)}</div>
-            <div><strong>主修学院：</strong>${escapeHtml(ch.majorAcademy || '未设置')}</div>
-            ${minorRow}
+            <div><strong>主修学院：</strong>${escapeHtml(majorFull)}</div>
+            <div><strong>辅修学院：</strong>${escapeHtml(minorFull)}</div>
           </div>
         </div>
       </div>
@@ -789,7 +843,7 @@
     const targetId = selectedId === ALL_SQUAD_ID ? UNASSIGNED_SQUAD_ID : selectedId;
     const fixedOpts = `
       <option value="${FACULTY_SQUAD_ID}" ${targetId === FACULTY_SQUAD_ID ? 'selected' : ''}>教职工（固定页签）</option>
-      <option value="${UNASSIGNED_SQUAD_ID}" ${targetId === UNASSIGNED_SQUAD_ID ? 'selected' : ''}>未分组学员（固定页签）</option>
+      <option value="${UNASSIGNED_SQUAD_ID}" ${targetId === UNASSIGNED_SQUAD_ID ? 'selected' : ''}>暂无小队（固定页签）</option>
     `;
     const customOpts = getCustomSquads().map(s =>
       `<option value="${s.id}" ${s.id === targetId ? 'selected' : ''}>${escapeHtml(s.name)}</option>`
@@ -929,7 +983,7 @@
     if (!target) return;
     const memberCount = state.characters.filter(c => c.squadId === squadId).length;
     const msg = memberCount > 0
-      ? `小队「${target.name}」下还有 ${memberCount} 名成员，删除小队会同时删除这些成员的档案！\n如需保留成员，请先点「取消」，将他们编辑转移到其他小队或「未分组学员」后再删。\n\n确定仍要删除吗？`
+      ? `小队「${target.name}」下还有 ${memberCount} 名成员，删除小队会同时删除这些成员的档案！\n如需保留成员，请先点「取消」，将他们编辑转移到其他小队或「暂无小队」后再删。\n\n确定仍要删除吗？`
       : `确定要删除小队「${target.name}」吗？`;
     if (!confirm(msg)) return;
     const { error } = await sb.from('squads').delete().eq('id', squadId);
@@ -983,15 +1037,30 @@
     });
   }
 
-  els.stage.addEventListener('mouseenter', () => setSidebarCollapsed(true));
-  els.rosterViewport.addEventListener('mouseenter', () => setSidebarCollapsed(true));
-  els.sidebarTrigger.addEventListener('mouseenter', () => setSidebarCollapsed(false));
-  els.sidebarTrigger.addEventListener('click', () => setSidebarCollapsed(false));
+  // ===== 事件绑定：侧边栏改为纯点击开关，展开时主界面联动缩放 =====
+  els.sidebarTrigger.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setSidebarCollapsed(false);
+  });
+  if (els.closeSidebarBtn) {
+    els.closeSidebarBtn.addEventListener('click', () => setSidebarCollapsed(true));
+  }
+  if (els.squadBanner) {
+    els.squadBanner.addEventListener('click', (e) => {
+      e.stopPropagation();
+      setSidebarCollapsed(!sidebarCollapsed);
+    });
+  }
+  // 侧边栏展开时，点击右侧主舞台空白/非侧边栏区域也可顺手收起
+  els.stage.addEventListener('click', () => {
+    if (!sidebarCollapsed && !suppressClick) {
+      setSidebarCollapsed(true);
+    }
+  });
 
-  els.pinBtn.addEventListener('click', () => {
-    sidebarPinned = !sidebarPinned;
-    els.pinBtn.classList.toggle('pinned', sidebarPinned);
-    if (sidebarPinned) setSidebarCollapsed(false);
+  window.addEventListener('resize', () => {
+    updateResponsiveCardSizing();
+    updateScrollProgress();
   });
 
   els.navPrev.addEventListener('click', () => els.rosterViewport.scrollBy({ left: -620, behavior: 'smooth' }));
@@ -1226,7 +1295,9 @@
   function normalizeAcademy(val) {
     const s = String(val || '').trim().replace(/学院$/, '');
     if (!s || s === '无' || s === '-' || s === '无辅修') return '';
-    return ACADEMIES[s] ? s : '';
+    if (ACADEMIES[s]) return s;
+    const found = Object.entries(ACADEMIES).find(([, meta]) => meta.fullName === s);
+    return found ? found[0] : '';
   }
 
   function parseBatchRosterText() {
@@ -1252,8 +1323,8 @@
 
       const rawSquad = cols[0] || '';
       const isFaculty = rawSquad === '教职工';
-      const isUnassigned = rawSquad === '未分组学员' || rawSquad === '未分组';
-      const squadName = isUnassigned ? '未分组学员' : rawSquad;
+      const isUnassigned = ['暂无小队', '暂无', '未分组学员', '未分组'].includes(rawSquad);
+      const squadName = isUnassigned ? '暂无小队' : rawSquad;
       const codename = (cols[1] || '').slice(0, 6);
       const rank = normalizeRank(cols[2]);
       const gender = (cols[3] || '').includes('女') ? '女' : '男';
@@ -1320,7 +1391,7 @@
       '教职工\t苍穹院长\tSS\t男\t院长\t研究\t',
       '教职工\t夜枭导师\tSE\t女\t教师\t攻坚\t侦查',
       '苍穹先遣队\t白鸦\tNE\t男\t四年级\t攻坚\t侦查',
-      '未分组学员\t千纸鹤\tBE\t女\t一年级\t辅助\t医疗'
+      '暂无小队\t千纸鹤\tBE\t女\t一年级\t辅助\t医疗'
     ].join('\n');
     parseBatchRosterText();
   });
@@ -1330,7 +1401,7 @@
       '教职工,苍穹院长,SS,男,院长,研究,\n' +
       '教职工,夜枭导师,SE,女,教师,攻坚,侦查\n' +
       '苍穹先遣队,白鸦,NE,男,四年级,攻坚,侦查\n' +
-      '未分组学员,青铃,RS,女,一年级,医疗,\n';
+      '暂无小队,青铃,RS,女,一年级,医疗,\n';
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -1350,6 +1421,7 @@
       await ensureFixedSquadsInDb();
       const squadMap = new Map(state.squads.map(s => [s.name, s.id]));
       squadMap.set('教职工', FACULTY_SQUAD_ID);
+      squadMap.set('暂无小队', UNASSIGNED_SQUAD_ID);
       squadMap.set('未分组学员', UNASSIGNED_SQUAD_ID);
 
       const missingSquadNames = [...new Set(validRows.filter(r => !r.isFaculty && !r.isUnassigned).map(r => r.squadName))]
@@ -1494,8 +1566,8 @@
 
   function getCharacterGroupName(ch) {
     if (isFacultySquad(ch.squadId)) return '教职工';
-    if (isUnassignedSquad(ch.squadId)) return `未分组 · ${ch.grade}`;
-    return state.squads.find(s => s.id === ch.squadId)?.name || '未分组学员';
+    if (isUnassignedSquad(ch.squadId)) return `暂无小队 · ${ch.grade}`;
+    return state.squads.find(s => s.id === ch.squadId)?.name || '暂无小队';
   }
 
   function jumpToCharacter(ch) {
@@ -1505,7 +1577,7 @@
     renderAll();
 
     els.searchDropdown.classList.add('hidden');
-    if (window.innerWidth <= 960 && !sidebarPinned) {
+    if (window.innerWidth <= 960) {
       setSidebarCollapsed(true);
     }
 
@@ -1613,6 +1685,7 @@
   });
 
   async function init() {
+    setSidebarCollapsed(true);
     if (sb) {
       const { data } = await sb.auth.getSession();
       isAdmin = Boolean(data?.session);

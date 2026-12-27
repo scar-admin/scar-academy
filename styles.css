@@ -138,6 +138,12 @@ html, body {
   background: linear-gradient(115deg, rgba(0, 229, 255, 0.9), rgba(59, 130, 246, 0.35), rgba(168, 85, 247, 0.75));
   clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
   box-shadow: 0 0 24px rgba(0, 229, 255, 0.22);
+  cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.squad-banner:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 28px rgba(0, 229, 255, 0.4);
 }
 
 .squad-banner-inner {
@@ -344,42 +350,56 @@ html, body {
   box-shadow: 0 0 16px rgba(0, 229, 255, 0.35);
 }
 
-/* 左侧悬停触发热区 */
+/* 左侧点击展开按钮（仅点击触发） */
 .sidebar-trigger {
   position: fixed;
-  top: var(--hud-h);
+  top: 50%;
   left: 0;
-  bottom: 0;
-  width: 34px;
-  z-index: 32;
+  transform: translateY(-50%);
+  width: 38px;
+  padding: 18px 0;
+  z-index: 34;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 10px;
+  gap: 8px;
   cursor: pointer;
-  background: linear-gradient(90deg, rgba(0, 229, 255, 0.12), transparent);
+  background: linear-gradient(180deg, rgba(10, 20, 38, 0.94), rgba(7, 13, 26, 0.94));
+  border: 1px solid rgba(0, 229, 255, 0.45);
+  border-left: none;
+  clip-path: polygon(0 0, 100% 10px, 100% calc(100% - 10px), 0 100%);
+  box-shadow: 4px 0 20px rgba(0, 229, 255, 0.18);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.25s ease;
+  transition: opacity 0.25s ease, transform 0.25s ease, background 0.2s ease;
 }
 .sidebar-trigger.visible {
   opacity: 1;
   pointer-events: auto;
 }
+.sidebar-trigger:hover {
+  background: linear-gradient(180deg, rgba(0, 229, 255, 0.22), rgba(14, 30, 58, 0.95));
+  transform: translateY(-50%) translateX(2px);
+}
 .trigger-bar {
   width: 3px;
-  height: 54px;
+  height: 28px;
   background: var(--accent-cyan);
-  box-shadow: 0 0 12px var(--accent-cyan);
+  box-shadow: 0 0 10px var(--accent-cyan);
   border-radius: 2px;
 }
 .trigger-label {
   writing-mode: vertical-rl;
-  font-size: 11px;
-  letter-spacing: 4px;
-  color: #67e8f9;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 3px;
+  color: #cffafe;
   text-shadow: 0 0 8px rgba(0, 229, 255, 0.6);
+}
+.trigger-arrow {
+  font-size: 12px;
+  color: var(--accent-cyan);
 }
 
 /* 左侧可自动收起的小队导航栏 */
@@ -582,7 +602,7 @@ html, body {
   background: rgba(0, 229, 255, 0.22);
 }
 
-/* 主舞台区域 */
+/* 主舞台区域（侧边栏展开时联动右移并平滑缩放） */
 .stage {
   position: relative;
   z-index: 10;
@@ -591,6 +611,14 @@ html, body {
   padding-top: var(--hud-h);
   display: flex;
   flex-direction: column;
+  transform-origin: right center;
+  transition:
+    padding-left 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+}
+body.sidebar-open .stage {
+  padding-left: calc(var(--sidebar-w) + 20px);
+  transform: scale(0.965);
 }
 
 .admin-bar {
@@ -665,7 +693,7 @@ html, body {
   color: #fca5a5;
 }
 
-/* 展示视口与轨道（顶部留足空间用于透明立绘破框出画） */
+/* 展示视口与轨道（支持动态分辨率自适应变量） */
 .roster-viewport {
   flex: 1;
   width: 100%;
@@ -673,7 +701,7 @@ html, body {
   overflow-y: hidden;
   display: flex;
   align-items: center;
-  padding: 36px 46px 14px;
+  padding: 28px var(--vp-pad-x, 28px) 12px;
   scroll-behavior: smooth;
   scrollbar-width: none;
   -webkit-overflow-scrolling: touch;
@@ -709,9 +737,8 @@ html, body {
 .roster-track {
   display: flex;
   align-items: center;
-  gap: 28px;
-  min-width: 100%;
-  padding: 28px 12px 18px;
+  gap: var(--slot-gap, 22px);
+  padding: 24px 8px 16px;
 }
 /* 全体人员：双行横向网格展示（自适应屏幕高度） */
 .roster-viewport.two-row-mode {
@@ -842,8 +869,11 @@ html, body {
 .grade-row-section .codename-text {
   font-size: 17px;
 }
-/* 少于等于6人时居中排列 */
+/* 少于等于6人时安全居中排列（margin:auto 防止任何分辨率下左侧首人被裁切） */
 .roster-track.centered {
+  width: max-content;
+  min-width: 0;
+  margin: 0 auto;
   justify-content: center;
 }
 /* 多于6人时靠左排列方便滑动 */
@@ -900,13 +930,13 @@ html, body {
   transform: scale(0.97);
 }
 
-/* 左侧竖排：等级 + 代号（两个独立框体） */
+/* 左侧竖排：等级 + 代号（两个独立框体，随分辨率自适应） */
 .char-side-plate {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  margin-right: 8px;
+  gap: 7px;
+  margin-right: var(--side-gap, 7px);
   padding-top: 4px;
   z-index: 4;
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
@@ -914,18 +944,18 @@ html, body {
 
 /* 等级固定 Logo 框体：RS < BE < RE < NE 逐级炫酷 */
 .rank-badge {
-  width: 50px;
-  height: 50px;
+  width: var(--side-w, 46px);
+  height: var(--side-w, 46px);
   display: flex;
   align-items: center;
   justify-content: center;
   font-family: "Consolas", "Arial Black", sans-serif;
   font-weight: 900;
-  font-size: 22px;
+  font-size: var(--rank-fs, 20px);
   letter-spacing: 0.5px;
   line-height: 1;
   position: relative;
-  clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
 }
 
 /* RS：基础银灰冷钢 */
@@ -987,10 +1017,10 @@ html, body {
 
 /* 代号独立竖向框体 */
 .codename-box {
-  width: 50px;
-  min-height: 126px;
+  width: var(--side-w, 46px);
+  min-height: var(--code-min-h, 110px);
   max-height: 240px;
-  padding: 14px 6px;
+  padding: 12px 5px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1004,16 +1034,16 @@ html, body {
 .codename-text {
   writing-mode: vertical-rl;
   text-orientation: upright;
-  font-size: 19px;
+  font-size: var(--code-fs, 18px);
   font-weight: 800;
-  letter-spacing: 5px;
+  letter-spacing: 4px;
   line-height: 1;
 }
 
 /* 立绘科技感切角框体（严格 3:4 对应 1056x1408，四层裸眼 3D 视差 + 破框出画） */
 .char-frame-wrap {
   position: relative;
-  width: clamp(228px, 15.8vw, 290px);
+  width: var(--card-w, clamp(160px, 13.5vw, 276px));
   aspect-ratio: 1056 / 1408;
   --tilt-x: 0deg;
   --tilt-y: 0deg;
@@ -1882,7 +1912,13 @@ html, body {
     bottom: 8px;
   }
   .sidebar-trigger {
-    width: 28px;
+    width: 30px;
+    padding: 14px 0;
+  }
+  body.sidebar-open .stage {
+    padding-left: 0;
+    transform: scale(0.95);
+    transform-origin: center center;
   }
   .admin-bar {
     margin: 6px 12px 0;
@@ -1903,7 +1939,7 @@ html, body {
     padding: 10px 4px;
   }
   .char-frame-wrap {
-    width: clamp(132px, 21vh, 178px);
+    width: var(--card-w, clamp(118px, 21vh, 178px));
   }
   .roster-track.two-rows {
     column-gap: 14px;
@@ -1931,17 +1967,17 @@ html, body {
     width: clamp(122px, 20vh, 160px);
   }
   .rank-badge {
-    width: 34px;
-    height: 34px;
-    font-size: 15px;
+    width: var(--side-w, 32px);
+    height: var(--side-w, 32px);
+    font-size: var(--rank-fs, 14px);
   }
   .codename-box {
-    width: 34px;
-    min-height: 82px;
+    width: var(--side-w, 32px);
+    min-height: var(--code-min-h, 78px);
     padding: 8px 4px;
   }
   .codename-text {
-    font-size: 14px;
+    font-size: var(--code-fs, 13px);
     letter-spacing: 3px;
   }
   .academy-chip {

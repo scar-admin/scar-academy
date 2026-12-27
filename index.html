@@ -60,8 +60,8 @@
       </div>
     </div>
 
-    <!-- 当前小队炫酷标题框 -->
-    <div class="squad-banner" id="squadBanner">
+    <!-- 当前小队炫酷标题框（点击也可展开/收起小队目录） -->
+    <div class="squad-banner" id="squadBanner" title="点击展开/收起小队目录">
       <div class="squad-banner-deco"></div>
       <div class="squad-banner-inner">
         <h2 class="squad-banner-title" id="squadBannerTitle">苍穹先遣队</h2>
@@ -97,11 +97,12 @@
     </div>
   </header>
 
-  <!-- 左侧悬停触发热区（侧边栏收起时使用） -->
-  <div class="sidebar-trigger" id="sidebarTrigger" title="展开小队列表">
+  <!-- 左侧点击展开按钮（侧边栏收起时显示，仅点击触发） -->
+  <button type="button" class="sidebar-trigger" id="sidebarTrigger" title="点击展开小队列表">
     <div class="trigger-bar"></div>
     <span class="trigger-label">小队目录</span>
-  </div>
+    <span class="trigger-arrow">▸</span>
+  </button>
 
   <!-- 左侧小队导航栏 -->
   <aside class="sidebar" id="sidebar">
@@ -110,13 +111,13 @@
         <div class="sidebar-en">SQUAD DIRECTORY</div>
         <div class="sidebar-cn">编制小队列表</div>
       </div>
-      <button class="pin-btn" id="pinBtn" title="固定/自动收起侧边栏">
-        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>
+      <button type="button" class="pin-btn" id="closeSidebarBtn" title="收起小队列表">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
+          <polyline points="15 18 9 12 15 6" />
         </svg>
       </button>
     </div>
-    <div class="sidebar-tip">鼠标移至中央区域将自动收起</div>
+    <div class="sidebar-tip">点击右侧空白处或箭头可收起列表</div>
     <nav class="squad-list" id="squadList"></nav>
     <div class="sidebar-footer">
       <div class="sidebar-stat">总录入学员：<strong id="totalStudents">0</strong> 人</div>
@@ -328,7 +329,7 @@
         <p class="batch-tip">
           直接从 <strong>Excel / 腾讯文档表格</strong> 复制粘贴到下方（也支持逗号分隔），每行一人，列顺序：<br/>
           <code>小队/分组名称</code>、<code>代号</code>、<code>等级(RS/BE/RE/NE/SE/SS)</code>、<code>性别(男/女)</code>、<code>年级(一~四年级)或教职身份(院长/教师)</code>、<code>主修学院</code>、<code>辅修学院(可空)</code><br/>
-          分组填 <code>未分组学员</code> 或 <code>教职工</code> 会自动归入固定页签；填新小队名会自动建队。
+          分组填 <code>暂无小队</code> 或 <code>教职工</code> 会自动归入固定页签；填新小队名会自动建队。
         </p>
         <div class="batch-toolbar">
           <button type="button" class="cyber-btn" id="fillBatchSampleBtn">填入示例数据</button>
