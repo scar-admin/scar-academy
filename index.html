@@ -3,8 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>斯卡尔学院学员档案 // SCAR ACADEMY ARCHIVE</title>
-  <link rel="stylesheet" href="styles.css" />
+  <style>html,body{background:#060911;}</style>
+  <script>
+    (function () {
+      var v = Date.now();
+      window.__SCAR_ASSET_V__ = v;
+      var link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = 'styles.css?v=' + v;
+      document.head.appendChild(link);
+    })();
+  </script>
 </head>
 <body>
   <!-- 背景氛围层 -->
@@ -138,7 +151,7 @@
         <span>检测到该分组超过 6 人 · 支持鼠标滚轮 / 左右按钮 / 拖拽横向滑动</span>
         <div class="scroll-progress-bar"><div class="scroll-progress-fill" id="scrollProgressFill"></div></div>
       </div>
-      <div class="legend-bar">
+      <div class="legend-bar" id="legendBar">
         <span class="legend-title">等级序列</span>
         <span class="legend-rank rank-RS">RS</span>
         <span class="legend-arrow">▸</span>
@@ -147,6 +160,10 @@
         <span class="legend-rank rank-RE">RE</span>
         <span class="legend-arrow">▸</span>
         <span class="legend-rank rank-NE">NE</span>
+        <span class="legend-arrow legend-high hidden">▸</span>
+        <span class="legend-rank rank-SE legend-high hidden">SE</span>
+        <span class="legend-arrow legend-high hidden">▸</span>
+        <span class="legend-rank rank-SS legend-high hidden">SS</span>
       </div>
     </footer>
   </main>
@@ -206,6 +223,8 @@
                   <option value="BE">BE（新人愈痕者）</option>
                   <option value="RE">RE（正式愈痕者）</option>
                   <option value="NE">NE（中坚愈痕者）</option>
+                  <option value="SE">SE（资深愈痕者）</option>
+                  <option value="SS">SS（高级资深愈痕者）</option>
                 </select>
               </div>
             </div>
@@ -295,7 +314,7 @@
       <div class="batch-pane" id="batchPaneRoster">
         <p class="batch-tip">
           直接从 <strong>Excel / 腾讯文档表格</strong> 复制粘贴到下方（也支持逗号分隔），每行一人，列顺序：<br/>
-          <code>小队/分组名称</code>、<code>代号</code>、<code>等级(RS/BE/RE/NE)</code>、<code>性别(男/女)</code>、<code>年级(一~四年级)或教职身份(院长/教师)</code>、<code>主修学院</code>、<code>辅修学院(可空)</code><br/>
+          <code>小队/分组名称</code>、<code>代号</code>、<code>等级(RS/BE/RE/NE/SE/SS)</code>、<code>性别(男/女)</code>、<code>年级(一~四年级)或教职身份(院长/教师)</code>、<code>主修学院</code>、<code>辅修学院(可空)</code><br/>
           分组填 <code>未分组学员</code> 或 <code>教职工</code> 会自动归入固定页签；填新小队名会自动建队。
         </p>
         <div class="batch-toolbar">
@@ -348,6 +367,12 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="app.js"></script>
+  <script>
+    (function () {
+      var s = document.createElement('script');
+      s.src = 'app.js?v=' + (window.__SCAR_ASSET_V__ || Date.now());
+      document.body.appendChild(s);
+    })();
+  </script>
 </body>
 </html>

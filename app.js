@@ -39,7 +39,9 @@
     RS: { name: '预备愈痕者', label: 'RS · 预备愈痕者' },
     BE: { name: '新人愈痕者', label: 'BE · 新人愈痕者' },
     RE: { name: '正式愈痕者', label: 'RE · 正式愈痕者' },
-    NE: { name: '中坚愈痕者', label: 'NE · 中坚愈痕者' }
+    NE: { name: '中坚愈痕者', label: 'NE · 中坚愈痕者' },
+    SE: { name: '资深愈痕者', label: 'SE · 资深愈痕者' },
+    SS: { name: '高级资深愈痕者', label: 'SS · 高级资深愈痕者' }
   };
 
   const STUDENT_GRADES = ['一年级', '二年级', '三年级', '四年级'];
@@ -436,6 +438,10 @@
   }
 
   function renderBanner() {
+    const showHighRanks = activeSquadId === FACULTY_SQUAD_ID || activeSquadId === ALL_SQUAD_ID;
+    document.querySelectorAll('.legend-high').forEach(el => {
+      el.classList.toggle('hidden', !showHighRanks);
+    });
     if (activeSquadId === ALL_SQUAD_ID) {
       els.squadBannerTitle.textContent = '全体人员';
       return;
@@ -1149,11 +1155,13 @@
 
   function normalizeRank(val) {
     const s = String(val || '').trim().toUpperCase();
-    if (['RS', 'BE', 'RE', 'NE'].includes(s)) return s;
+    if (['RS', 'BE', 'RE', 'NE', 'SE', 'SS'].includes(s)) return s;
     if (s.includes('预备')) return 'RS';
     if (s.includes('新人')) return 'BE';
     if (s.includes('正式')) return 'RE';
     if (s.includes('中坚')) return 'NE';
+    if (s.includes('高级资深')) return 'SS';
+    if (s.includes('资深')) return 'SE';
     return '';
   }
 
@@ -1213,7 +1221,7 @@
       let error = '';
       if (!squadName) error = '缺少小队/分组';
       else if (!codename) error = '缺少代号';
-      else if (!rank) error = '等级需为 RS/BE/RE/NE';
+      else if (!rank) error = '等级需为 RS/BE/RE/NE/SE/SS';
       else if (!major) error = `主修需为 ${validAcademies.join('/')}`;
 
       const existing = state.characters.find(c => c.codename === codename);
@@ -1265,17 +1273,18 @@
   els.fillBatchSampleBtn.addEventListener('click', () => {
     els.batchTextInput.value = [
       '小队/分组\t代号\t等级\t性别\t年级/身份\t主修学院\t辅修学院',
-      '教职工\t苍穹院长\tNE\t男\t院长\t研究\t',
+      '教职工\t苍穹院长\tSS\t男\t院长\t研究\t',
+      '教职工\t夜枭导师\tSE\t女\t教师\t攻坚\t侦查',
       '苍穹先遣队\t白鸦\tNE\t男\t四年级\t攻坚\t侦查',
-      '苍穹先遣队\t霜语\tRE\t女\t二年级\t研究\t辅助',
       '未分组学员\t千纸鹤\tBE\t女\t一年级\t辅助\t医疗'
     ].join('\n');
     parseBatchRosterText();
   });
 
   els.downloadTemplateBtn.addEventListener('click', () => {
-    const csv = '\uFEFF小队/分组,代号,等级(RS/BE/RE/NE),性别(男/女),年级(一~四年级)或教职身份(院长/教师),主修学院,辅修学院(可空)\n' +
-      '教职工,苍穹院长,NE,男,院长,研究,\n' +
+    const csv = '\uFEFF小队/分组,代号,等级(RS/BE/RE/NE/SE/SS),性别(男/女),年级(一~四年级)或教职身份(院长/教师),主修学院,辅修学院(可空)\n' +
+      '教职工,苍穹院长,SS,男,院长,研究,\n' +
+      '教职工,夜枭导师,SE,女,教师,攻坚,侦查\n' +
       '苍穹先遣队,白鸦,NE,男,四年级,攻坚,侦查\n' +
       '未分组学员,青铃,RS,女,一年级,医疗,\n';
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });

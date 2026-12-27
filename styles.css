@@ -759,14 +759,34 @@ html, body {
   box-shadow: 0 0 18px rgba(192, 132, 252, 0.65), inset 0 0 12px rgba(232, 121, 249, 0.35);
   text-shadow: 0 0 8px rgba(240, 171, 252, 0.9);
 }
-/* NE：最高级炽金棱镜动态炫彩 */
+/* NE：中坚炽金流光 */
 .rank-NE {
   background: linear-gradient(135deg, #fffbeb 0%, #f59e0b 28%, #ef4444 58%, #f43f5e 78%, #fde047 100%);
   background-size: 220% 220%;
   animation: neShimmer 3.2s linear infinite;
   color: #111827;
   border: 1.5px solid #fef08a;
-  box-shadow: 0 0 24px rgba(251, 191, 36, 0.85), 0 0 40px rgba(244, 63, 94, 0.45);
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.8), 0 0 36px rgba(244, 63, 94, 0.4);
+}
+/* SE：资深绯红曜金熔流 */
+.rank-SE {
+  background: linear-gradient(135deg, #450a0a 0%, #be123c 28%, #ef4444 54%, #f59e0b 80%, #fef08a 100%);
+  background-size: 230% 230%;
+  animation: neShimmer 2.6s linear infinite;
+  color: #fffbeb;
+  border: 1.5px solid #fda4af;
+  box-shadow: 0 0 24px rgba(244, 63, 94, 0.9), 0 0 42px rgba(245, 158, 11, 0.5), inset 0 0 12px rgba(254, 240, 138, 0.4);
+  text-shadow: 0 0 10px rgba(254, 240, 138, 0.95);
+}
+/* SS：高级资深幻彩白金棱镜 */
+.rank-SS {
+  background: linear-gradient(135deg, #ffffff 0%, #67e8f9 20%, #c084fc 42%, #fb7185 64%, #fde047 84%, #ffffff 100%);
+  background-size: 260% 260%;
+  animation: neShimmer 2.2s linear infinite;
+  color: #090d16;
+  border: 1.5px solid #ffffff;
+  box-shadow: 0 0 26px rgba(103, 232, 249, 0.95), 0 0 46px rgba(192, 132, 252, 0.7), 0 0 60px rgba(253, 224, 71, 0.45);
+  text-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
 }
 @keyframes neShimmer {
   0% { background-position: 0% 50%; }
@@ -819,6 +839,11 @@ html, body {
 .char-slot[data-rank="BE"] .char-frame-wrap { --rank-glow: rgba(56, 189, 248, 0.78); }
 .char-slot[data-rank="RE"] .char-frame-wrap { --rank-glow: rgba(192, 132, 252, 0.85); }
 .char-slot[data-rank="NE"] .char-frame-wrap { --rank-glow: rgba(251, 191, 36, 0.92); }
+.char-slot[data-rank="SE"] .char-frame-wrap { --rank-glow: rgba(244, 63, 94, 0.95); }
+.char-slot[data-rank="SS"] .char-frame-wrap { --rank-glow: rgba(165, 243, 252, 0.98); }
+.char-slot[data-rank="SS"]:hover .char-frame {
+  background: linear-gradient(135deg, #ffffff, #67e8f9 25%, #c084fc 52%, #fb7185 76%, #fde047);
+}
 
 /* 鼠标悬浮“立起来”的立体悬浮特效 */
 .char-slot:hover {
