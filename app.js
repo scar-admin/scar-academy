@@ -159,7 +159,149 @@
   let loadingMessage = '正在连接云端档案库...';
   let parsedBatchRows = [];
   let matchedBatchImages = [];
+  let parsedBatchDocs = [];
   let hasExtendedCols = true;
+  let hasDocCols = true;
+  let hasDocRegistryTable = true;
+  let autoPresetSyncedOnce = false;
+  let activeRankFilter = '';
+  let docDarkFilter = false;
+  const LOCAL_DOC_REGISTRY_KEY = 'scar_doc_registry_cache_v1';
+  const DEMO_DOC_URL = 'https://docs.qq.com/doc/DZER0VFJVekxBWHdq?nlc=1';
+  const DEMO_DOC_LABEL = '芙兰朵·艾莉薇安（控光的幻术师）';
+  const BUILTIN_DOC_PRESETS = {
+    '无不想': { realName: '柯林', docUrl: 'https://docs.qq.com/doc/DZHBrVUpGdk9ySXFQ' },
+    '□': { realName: '羽塚来斗', docUrl: 'https://docs.qq.com/doc/DZE9TRmZvRUVrVVh3' },
+    '冻狱': { realName: '欧斯玛·法·特莱莎', docUrl: 'https://docs.qq.com/doc/DZFVjQk9GWWJtSHZu' },
+    '钻石花': { realName: '黎明玫', docUrl: 'https://docs.qq.com/doc/DZEp6WkdxZUN6WkR2' },
+    '梦游': { realName: '伊万诺夫·齐诺威·奇拉达维奇', docUrl: 'https://docs.qq.com/doc/DZHR1eUxVY0duaG93' },
+    '肢体催化剂': { realName: '艾洛蒂.蒙彼利埃', docUrl: 'https://docs.qq.com/doc/DZGhsanVpUWdQcXBK' },
+    '风弦': { realName: '沈霜迟', docUrl: 'https://docs.qq.com/doc/DZEJ6bWJxVUxrcWNi' },
+    '心剑': { realName: '天城一心', docUrl: 'https://docs.qq.com/doc/DZGZHVUxObWR0RnB5' },
+    '止戈': { realName: '君鸣心', docUrl: 'https://docs.qq.com/doc/DZFFmcnFJTXp5eXJk' },
+    '胡桃夹子': { realName: '艾玛·霍夫曼', docUrl: 'https://docs.qq.com/doc/DZFJMamZVV1pWa1dE' },
+    '蜘蛛忍者': { realName: '陈江明', docUrl: 'https://docs.qq.com/doc/DZEFGb2RucU9TTVhT' },
+    '暗黑大魔姬': { realName: '李沐晴', docUrl: 'https://docs.qq.com/doc/DZEJHQWtGYndmckJI' },
+    '闪金狮卫': { realName: '塞拉菲娜·莱恩诺拉', docUrl: 'https://docs.qq.com/doc/DZHpzbHZzeURJZEhU' },
+    '耀金狮卫': { realName: '斯卡娅·布列尼塔', docUrl: 'https://docs.qq.com/doc/DZFFRY25FV2tpbUds' },
+    '萨凡纳': { realName: '商九音', docUrl: 'https://docs.qq.com/doc/DZGdKcUdrRVNPSHhj' },
+    '晨光先锋': { realName: '荻原中山', docUrl: 'https://docs.qq.com/doc/DZHNwS0FJTEhiaEFF' },
+    '灵狸': { realName: '猫西 晓兰', docUrl: 'https://docs.qq.com/doc/DZFV3eEVZSGh0SWVP' },
+    '超越天空钢铁毁灭者·再现传奇之人': { realName: '乔瑟夫·乔托·阿维罗·多斯桑托斯', docUrl: 'https://docs.qq.com/doc/DZFB0Q2FsWUpvT2RZ' },
+    '白玫瑰': { realName: '江瑟瑟', docUrl: 'https://docs.qq.com/doc/DZG9GcEtSWWJGYndm' },
+    '弧星': { realName: '卡门', docUrl: 'https://docs.qq.com/doc/DZEp5aExOU09RQnR5' },
+    '哒咕': { realName: '白鸟透羽', docUrl: 'https://docs.qq.com/doc/DZFhQc3B5bWRsSFhn' },
+    '黯星': { realName: '艾蕾西亚·科尔特斯', docUrl: 'https://docs.qq.com/doc/DZHpnRHJraXZuR2d2' },
+    '差雅': { realName: '李凌凌', docUrl: 'https://docs.qq.com/doc/DZGpzUERYRkZwcFdi' },
+    '金棘': { realName: '克里姆·特格罗姆洛夫斯基', docUrl: 'https://docs.qq.com/doc/DZE5jZXd6THRndWx1' },
+    '天使羽翼': { realName: '珞丝丽娜·薇诺娜·伊芙瓦尔德', docUrl: 'https://docs.qq.com/doc/DZFZrbXhNS21OaUdF' },
+    '动画师': { realName: '宫崎 绫雫', docUrl: 'https://docs.qq.com/doc/DZEhDQ2pIdnN3TWFD' },
+    '卫城女神': { realName: '罗曼·门罗', docUrl: 'https://docs.qq.com/doc/DZG1EWUxPcHVIa3J6' },
+    '黄金瞳': { realName: '艾莲娜·尤克希拉尔', docUrl: 'https://docs.qq.com/doc/DZFpFUXVFZ2pTdnhG' },
+    '碎芒星': { realName: '约瑟夫·勒福', docUrl: 'https://docs.qq.com/doc/DZGdybG1VZHR6ZUJU' },
+    '海蓝苹果': { realName: '齐莅珺', docUrl: 'https://docs.qq.com/doc/DZFVpaXZvTFVoUXN0' },
+    '超深渊带': { realName: '黑江星咲', docUrl: 'https://docs.qq.com/doc/DZERuZXFyZU1CZ2ds' },
+    '鵺': { realName: '艾莉莎·梅郎', docUrl: 'https://docs.qq.com/doc/DZHh4WmJXeVFERG9t' },
+    '岩脉之灵': { realName: '鎏拓', docUrl: 'https://docs.qq.com/doc/DZGxRZXpZanhtakRm' },
+    '欢笑的月牙': { realName: '神乐 狼牙奈', docUrl: 'https://docs.qq.com/doc/DZHd5amRmRVROV01q' },
+    '二淼': { realName: '淼无量', docUrl: 'https://docs.qq.com/doc/DZEpOUVNMVkpvZEFZ' },
+    '西瓜01': { realName: '汉娜·里维斯', docUrl: 'https://docs.qq.com/doc/DZFhnUWh0TFdJVFhk' },
+    '叶子': { realName: '云梦', docUrl: 'https://docs.qq.com/doc/DZE9HQWRjU25zZVdi' },
+    '流星': { realName: '格萝斯·梅尔·克里斯蒂', docUrl: 'https://docs.qq.com/doc/DZFZOSmF2aVVicndJ' },
+    '月桂': { realName: '卡珊德拉·宾特·拉阿哈德', docUrl: 'https://docs.qq.com/doc/DZGZyRE1CbVRqdEJ5' },
+    '碧水剑': { realName: '顾水清', docUrl: 'https://docs.qq.com/doc/DZE9weUVqeFJHb0hU' },
+    '剑涟': { realName: '江苡昕', docUrl: 'https://docs.qq.com/doc/DZHpCaHRRSm1BYVJK' },
+    '剑宗': { realName: '翳己荫', docUrl: 'https://docs.qq.com/doc/DZG55Y29BdG51emdE' },
+    '鎏金织凝': { realName: '刻洛默斯.劳雷尔', docUrl: 'https://docs.qq.com/doc/DZEtHaUdRU1hIaWFv' },
+    '令羽': { realName: '诸葛翎', docUrl: 'https://docs.qq.com/doc/DZGJGT0xPZWh5WUx5' },
+    '垂耳兔': { realName: '宋春归', docUrl: 'https://docs.qq.com/doc/DZG91SkdMU0NNaWRs' },
+    '吉祥物': { realName: '神崎瑠花', docUrl: 'https://docs.qq.com/doc/DZHJxUkxWdE52V3BI' },
+    '待机蓝牙丧尸': { realName: '商时予', docUrl: 'https://docs.qq.com/doc/DZG1wVHVRcVpzd3NR' },
+    '旋风': { realName: '宫崎雪', docUrl: 'https://docs.qq.com/doc/DZGZYT09Cc09xYUtI' },
+    '控光的幻术师': { realName: '芙兰朵·艾莉薇安', docUrl: 'https://docs.qq.com/doc/DZER0VFJVekxBWHdq' },
+    '马赫': { realName: '陈心', docUrl: 'https://docs.qq.com/doc/DZEZyWXdFT0pnWERv' },
+    '扼火': { realName: '艾蕾莎·斯芬特', docUrl: 'https://docs.qq.com/doc/DZFBFcVRxU21wQXBn' },
+    '灰土': { realName: '卡梅伦·贝克', docUrl: 'https://docs.qq.com/doc/DZHRrakpKWGhIR3do' },
+    '流霄': { realName: '江云欣', docUrl: 'https://docs.qq.com/doc/DZHVqV0d0QkhFWmFa' },
+    '黑桃A': { realName: '科尔莫菲·克莱蒙特-陈/陈元', docUrl: 'https://docs.qq.com/doc/DZEx0UmxrZEFZZmVY' },
+    '雪爪云': { realName: '苏酥雪', docUrl: 'https://docs.qq.com/doc/DZEVoaE5MZ3pnZ3F4' },
+    '皈虚': { realName: '林溪', docUrl: 'https://docs.qq.com/doc/DZGFEQVZFRmZWVndD' },
+    '煌炎': { realName: '龙燚', docUrl: 'https://docs.qq.com/doc/DZHJHeWRWbEdmc014' },
+    '怪兽电池': { realName: '卡莉·夏兰', docUrl: 'https://docs.qq.com/doc/DZExLU1RQd1NYSHBF' },
+    '绛': { realName: '百鬼喰', docUrl: 'https://docs.qq.com/doc/DZFVQWGV3Y3R6ckti' },
+    '汤火': { realName: '伊冯·凯文', docUrl: 'https://docs.qq.com/doc/DZHhCWXhxRExRWmJU' },
+    '哈勃琼斯': { realName: '日暮朱和', docUrl: 'https://docs.qq.com/doc/DZHVCS21xSE9JVkJv' },
+    '恶狼': { realName: '夜沁', docUrl: 'https://docs.qq.com/doc/DZGRBQ1JOS2dyTVNy' },
+    '勾指': { realName: '吉里安诺.希门尼斯', docUrl: 'https://docs.qq.com/doc/DZEJhZ2pWRHZzQnpE' },
+    '特急骑士·黎明': { realName: '朝仓宝乃', docUrl: 'https://docs.qq.com/doc/DZHdVQkRMZXpKdGpJ' },
+    '血肉诗': { realName: '花泽 晓', docUrl: 'https://docs.qq.com/doc/DZEhnc2RjRUtycEts' },
+    '血腥女王': { realName: '伊莎贝拉·卡文迪许·格罗夫纳', docUrl: 'https://docs.qq.com/doc/DZEdWQ3VtZEFBVnB5' },
+    '耀光': { realName: '柳德米拉 佛拉基米罗夫娜 罗曼诺娃', docUrl: 'https://docs.qq.com/doc/DZFBzc3VSaVdrTmNF' },
+    '坠龙': { realName: '龙雪宁', docUrl: 'https://docs.qq.com/doc/DZFFWZ1FxbGV4c3B3' },
+    '花神信徒': { realName: '洛嫣', docUrl: 'https://docs.qq.com/doc/DZHh0YkttU0dEc3Jx' },
+    '灾狼': { realName: '克伦·莱茵斯', docUrl: 'https://docs.qq.com/doc/DZEtoVEF2dnBqeUdo' },
+    '银河至尊': { realName: '欧文·劳徳·乌尔蒂梅特', docUrl: 'https://docs.qq.com/doc/DZENhbHZQS2VYTHRi' },
+    '永恒辉煌': { realName: '清水谷昭平', docUrl: 'https://docs.qq.com/doc/DZGpSc3ZqZkt2ekNF' },
+    '湖心': { realName: '季兰诺', docUrl: 'https://docs.qq.com/doc/DZFBoS3VDQkhSbmFq' },
+    '洪炉之主': { realName: '朱晓鸢', docUrl: 'https://docs.qq.com/doc/DZGxuU3pVTk9VTVFZ' },
+    '樱之梦': { realName: '林星雅', docUrl: 'https://docs.qq.com/doc/DZG1sTXFEQnh2a0du' },
+    'Time': { realName: '樱时遥', docUrl: 'https://docs.qq.com/doc/DZFFLbmF0SHdidXVr' },
+    '雪玫瑰': { realName: '罗莎·阿尔诺·格里森', docUrl: 'https://docs.qq.com/doc/DZHhRdEdSR2JySUhK' },
+    '机师': { realName: '娜塔莉娅·阿列克谢耶芙娜·奥克佳布斯卡娅', docUrl: 'https://docs.qq.com/doc/DZGhvREZvcmpScFJK' },
+    '仓鼠症': { realName: '铃木影', docUrl: 'https://docs.qq.com/doc/DZHJEZG1ZaVRtTVNW' },
+    '菟丝子': { realName: '早苗琉花', docUrl: 'https://docs.qq.com/doc/DZE5teU9keWVSdnht' },
+    '雪女': { realName: '云筱月', docUrl: 'https://docs.qq.com/doc/DZHNvdUhWaHNXV1BU' },
+    '神恩': { realName: '玛丽安·盖勒德', docUrl: 'https://docs.qq.com/doc/DZHNYakNkdnFBVGRD' },
+    '狂风煞': { realName: '卢卡·文托', docUrl: 'https://docs.qq.com/doc/DZG5iV2F3VWRLcFNS' },
+    '风痕': { realName: '林枫', docUrl: 'https://docs.qq.com/doc/DZFBaQmVXR1FiS0J4' },
+    '皇家战锤': { realName: '菲奥娜 · 纽特', docUrl: 'https://docs.qq.com/doc/DZGxTSFJ0RVpEQVFR' },
+    '荷鲁斯之子': { realName: '法里斯·哈桑·纳赛尔·阿拉法特', docUrl: 'https://docs.qq.com/doc/DZG51SkFsanhSYk9H' },
+    '军械师': { realName: '若叶团子', docUrl: 'https://docs.qq.com/doc/DZE16dVFGZHVMaGpT' },
+    '日令': { realName: '卡拉瑞涅·幽尔希卡•奥特斯', docUrl: 'https://docs.qq.com/doc/DZGZLbkRSSUZsYUxJ' },
+    '灿阳': { realName: '桑妮娅·布莱特', docUrl: 'https://docs.qq.com/doc/DZFVOZmZ2dFBSWm5i' },
+    '伪信之翼': { realName: '米迦伊·亚历山德罗夫娜·拉祖莫夫娃', docUrl: 'https://docs.qq.com/doc/DZGFaV3VEaVB4S2xj' },
+    '无懈可击': { realName: '格蕾丝·爱丽克丝', docUrl: 'https://docs.qq.com/doc/DZEpFTEJNZW5oTWNp' },
+    '小鱼王': { realName: '闻人愿', docUrl: 'https://docs.qq.com/doc/DZGZxWXRxY0NxQURD' },
+    '枫林': { realName: '艾琳娜·加西娅', docUrl: 'https://docs.qq.com/doc/DZEFGcGxFUUxYTHFj' },
+    'Era': { realName: '礼符奈', docUrl: 'https://docs.qq.com/doc/DZEx4SGNCUHp6QmZk' },
+    '异化心脏': { realName: '折原雾枝', docUrl: 'https://docs.qq.com/doc/DZEFCeWh0cFdseUFK' },
+    '阿奈什卡': { realName: '梅伊达尼亚·斯维塔那·赫维斯卡', docUrl: 'https://docs.qq.com/doc/DZHN6Z21DTVFycGhy' }
+  };
+
+  // 云端预存链接池（合并内置 96 人目录 + localStorage 缓存 + Supabase doc_registry 云端表）
+  let cloudDocRegistry = {};
+
+  function readLocalDocRegistry() {
+    try {
+      const raw = localStorage.getItem(LOCAL_DOC_REGISTRY_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (_e) {
+      return {};
+    }
+  }
+
+  function writeLocalDocRegistry(mapObj) {
+    try {
+      localStorage.setItem(LOCAL_DOC_REGISTRY_KEY, JSON.stringify(mapObj));
+    } catch (_e) {
+      // ignore storage quota errors
+    }
+  }
+
+  function getMergedDocRegistry() {
+    return { ...BUILTIN_DOC_PRESETS, ...readLocalDocRegistry(), ...cloudDocRegistry };
+  }
+
+  function findDocPreset(codename) {
+    if (!codename) return {};
+    const trimmed = String(codename).trim();
+    const registry = getMergedDocRegistry();
+    if (registry[trimmed]) return registry[trimmed];
+    const shortCode = trimmed.slice(0, 6);
+    if (registry[shortCode]) return registry[shortCode];
+    const foundKey = Object.keys(registry).find(k => k.slice(0, 6) === shortCode);
+    return foundKey ? registry[foundKey] : {};
+  }
 
   // 拖拽排序状态
   let dragSquadId = null;
@@ -183,6 +325,8 @@
     navNext: document.getElementById('navNext'),
     scrollHint: document.getElementById('scrollHint'),
     scrollProgressFill: document.getElementById('scrollProgressFill'),
+    legendBar: document.getElementById('legendBar'),
+    legendTitle: document.getElementById('legendTitle'),
     stage: document.getElementById('stage'),
     hudSearch: document.getElementById('hudSearch'),
     searchInput: document.getElementById('searchInput'),
@@ -212,6 +356,7 @@
     charForm: document.getElementById('charForm'),
     charId: document.getElementById('charId'),
     charCodename: document.getElementById('charCodename'),
+    charRealName: document.getElementById('charRealName'),
     charRank: document.getElementById('charRank'),
     charGender: document.getElementById('charGender'),
     charSquad: document.getElementById('charSquad'),
@@ -223,6 +368,7 @@
     charMajorAcademy: document.getElementById('charMajorAcademy'),
     minorAcademyField: document.getElementById('minorAcademyField'),
     charMinorAcademy: document.getElementById('charMinorAcademy'),
+    charDocUrl: document.getElementById('charDocUrl'),
     charImageFile: document.getElementById('charImageFile'),
     clearImageBtn: document.getElementById('clearImageBtn'),
     charImagePreview: document.getElementById('charImagePreview'),
@@ -230,6 +376,7 @@
     batchModal: document.getElementById('batchModal'),
     batchPaneRoster: document.getElementById('batchPaneRoster'),
     batchPaneImages: document.getElementById('batchPaneImages'),
+    batchPaneDocs: document.getElementById('batchPaneDocs'),
     fillBatchSampleBtn: document.getElementById('fillBatchSampleBtn'),
     downloadTemplateBtn: document.getElementById('downloadTemplateBtn'),
     batchOverwriteDup: document.getElementById('batchOverwriteDup'),
@@ -242,7 +389,15 @@
     batchImageSummary: document.getElementById('batchImageSummary'),
     batchImagePreviewWrap: document.getElementById('batchImagePreviewWrap'),
     batchImagePreviewBody: document.getElementById('batchImagePreviewBody'),
-    runBatchImagesBtn: document.getElementById('runBatchImagesBtn')
+    runBatchImagesBtn: document.getElementById('runBatchImagesBtn'),
+    docxImportFile: document.getElementById('docxImportFile'),
+    loadPresetDocsBtn: document.getElementById('loadPresetDocsBtn'),
+    clearDocPasteBtn: document.getElementById('clearDocPasteBtn'),
+    docPasteZone: document.getElementById('docPasteZone'),
+    batchDocSummary: document.getElementById('batchDocSummary'),
+    batchDocPreviewWrap: document.getElementById('batchDocPreviewWrap'),
+    batchDocPreviewBody: document.getElementById('batchDocPreviewBody'),
+    runBatchDocsBtn: document.getElementById('runBatchDocsBtn')
   };
 
   function setSidebarCollapsed(collapsed) {
@@ -254,15 +409,65 @@
     setTimeout(updateResponsiveCardSizing, 380);
   }
 
-  // 动态分辨率自适应计算：确保不同分辨率与系统缩放（125%/150%）下，6 人小队都能在一屏内完整展示且高度不溢出
+  // 根据当前视图中卡片的实际宽度，按比例下发卡片底部/顶部 Tag 尺寸变量，彻底杜绝跨分辨率重叠
+  function applyHudTagVariables(vp, cardW) {
+    const scale = Math.max(0.62, Math.min(1.02, cardW / 228));
+    const inset = Math.round(Math.max(4, Math.min(10, cardW * 0.044)));
+    const tagFs = Number(Math.max(8.5, Math.min(12, 12 * scale)).toFixed(1));
+    const minorFs = Number(Math.max(8, Math.min(11, 11 * scale)).toFixed(1));
+    const roleFs = Number(Math.max(7.5, Math.min(9, 9 * scale)).toFixed(1));
+    const gradeFs = Number(Math.max(8.5, Math.min(12, 12 * scale)).toFixed(1));
+    const padY = Number(Math.max(2, Math.min(4.5, 4.2 * scale)).toFixed(1));
+    const padX = Number(Math.max(4.5, Math.min(9, 8.5 * scale)).toFixed(1));
+    const gradePadY = Number(Math.max(2, Math.min(5, 4.6 * scale)).toFixed(1));
+    const gradePadX = Number(Math.max(5, Math.min(10, 9.2 * scale)).toFixed(1));
+    const iconSize = Number(Math.max(9.5, Math.min(14, 13.5 * scale)).toFixed(1));
+    const dotSize = Number(Math.max(4, Math.min(6, 5.8 * scale)).toFixed(1));
+    const stackGap = Number(Math.max(3, Math.min(6, 5.5 * scale)).toFixed(1));
+    const innerGap = Number(Math.max(2.5, Math.min(5, 4.6 * scale)).toFixed(1));
+    const capFs = Number(Math.max(8.5, Math.min(11, 11 * scale)).toFixed(1));
+    const capPadY = Number(Math.max(2, Math.min(4, 3.8 * scale)).toFixed(1));
+    const capPadX = Number(Math.max(5, Math.min(10, 9.5 * scale)).toFixed(1));
+    const capIcon = Number(Math.max(9, Math.min(12, 12 * scale)).toFixed(1));
+    const letterSp = cardW < 175 ? '0px' : '0.6px';
+    const borderL = cardW < 155 ? '2px' : '3px';
+    // 当卡片宽度较窄（如展开左侧目录或低分辨率屏幕）时，隐藏「主修/辅修」后缀文字（保留上下主辅顺序与颜色图标），释放横向空间防止碰撞
+    const roleDisplay = cardW < 172 ? 'none' : 'inline-block';
+
+    vp.style.setProperty('--tag-inset', `${inset}px`);
+    vp.style.setProperty('--tag-fs', `${tagFs}px`);
+    vp.style.setProperty('--tag-minor-fs', `${minorFs}px`);
+    vp.style.setProperty('--tag-role-fs', `${roleFs}px`);
+    vp.style.setProperty('--grade-fs', `${gradeFs}px`);
+    vp.style.setProperty('--tag-pad-y', `${padY}px`);
+    vp.style.setProperty('--tag-pad-x', `${padX}px`);
+    vp.style.setProperty('--grade-pad-y', `${gradePadY}px`);
+    vp.style.setProperty('--grade-pad-x', `${gradePadX}px`);
+    vp.style.setProperty('--tag-icon', `${iconSize}px`);
+    vp.style.setProperty('--grade-dot', `${dotSize}px`);
+    vp.style.setProperty('--tag-stack-gap', `${stackGap}px`);
+    vp.style.setProperty('--tag-inner-gap', `${innerGap}px`);
+    vp.style.setProperty('--cap-fs', `${capFs}px`);
+    vp.style.setProperty('--cap-pad-y', `${capPadY}px`);
+    vp.style.setProperty('--cap-pad-x', `${capPadX}px`);
+    vp.style.setProperty('--cap-icon', `${capIcon}px`);
+    vp.style.setProperty('--tag-ls', letterSp);
+    vp.style.setProperty('--tag-border-l', borderL);
+    vp.style.setProperty('--role-display', roleDisplay);
+  }
+
+  // 动态分辨率自适应计算：确保不同分辨率与系统缩放（125%/150%）下，6 人小队都能在一屏内完整展示且高度不溢出，同时同步所有视图的 Tag 缩放
   function updateResponsiveCardSizing() {
     const vp = els.rosterViewport;
     if (!vp) return;
 
-    // 仅在单行小队/教职工界面执行 6 人同屏精确自适应；全体人员(双行)与未分组(四行)清理覆盖变量使用各自布局
+    // 全体成员（双行）与暂无小队（四行）：清理单排专用布局变量，但实时测量实际卡片宽度下发 Tag 防重叠变量
     if (activeSquadId === ALL_SQUAD_ID || isUnassignedSquad(activeSquadId)) {
       ['--card-w', '--side-w', '--side-gap', '--slot-gap', '--vp-pad-x', '--rank-fs', '--code-fs', '--code-min-h']
         .forEach(k => vp.style.removeProperty(k));
+      const sampleCard = vp.querySelector('.char-frame-wrap');
+      const measuredW = sampleCard ? sampleCard.getBoundingClientRect().width : (activeSquadId === ALL_SQUAD_ID ? 176 : 196);
+      applyHudTagVariables(vp, measuredW || 180);
       return;
     }
 
@@ -295,6 +500,7 @@
     vp.style.setProperty('--rank-fs', `${rankFs}px`);
     vp.style.setProperty('--code-fs', `${codeFs}px`);
     vp.style.setProperty('--code-min-h', `${codeMinH}px`);
+    applyHudTagVariables(vp, cardW);
   }
 
   async function ensureFixedSquadsInDb() {
@@ -327,6 +533,46 @@
     return res.json();
   }
 
+  async function autoSyncPresetsToCloud(rawChRows) {
+    if (!sb || !isAdmin || autoPresetSyncedOnce) return;
+    autoPresetSyncedOnce = true;
+    try {
+      const merged = getMergedDocRegistry();
+      if (hasDocRegistryTable) {
+        const regRows = Object.entries(merged)
+          .filter(([code, v]) => code && (v.docUrl || v.realName))
+          .map(([codename, v]) => ({
+            codename,
+            real_name: v.realName || '',
+            doc_url: v.docUrl || '',
+            updated_at: new Date().toISOString()
+          }));
+        if (regRows.length > 0) {
+          const { error: regErr } = await sb.from('doc_registry').upsert(regRows, { onConflict: 'codename' });
+          if (regErr) hasDocRegistryTable = false;
+        }
+      }
+      if (hasDocCols && Array.isArray(rawChRows)) {
+        const missingUpdates = rawChRows.filter(row => {
+          const preset = findDocPreset(row.codename);
+          if (!preset.docUrl && !preset.realName) return false;
+          return (!row.doc_url && preset.docUrl) || (!row.real_name && preset.realName);
+        });
+        for (const row of missingUpdates) {
+          const preset = findDocPreset(row.codename);
+          const payload = {};
+          if (!row.doc_url && preset.docUrl) payload.doc_url = preset.docUrl;
+          if (!row.real_name && preset.realName) payload.real_name = preset.realName;
+          if (Object.keys(payload).length > 0) {
+            await sb.from('characters').update(payload).eq('id', row.id);
+          }
+        }
+      }
+    } catch (err) {
+      console.warn('自动同步预置文档目录至云端跳过：', err);
+    }
+  }
+
   async function loadCloudData() {
     loadingMessage = '正在同步云端档案数据...';
     renderRoster();
@@ -338,11 +584,28 @@
       try {
         sqData = await fetchRestTable('squads?select=id,name,sort_order&order=sort_order.asc,created_at.asc');
         try {
-          chData = await fetchRestTable('characters?select=id,squad_id,codename,rank,gender,major_academy,minor_academy,grade,image_url,sort_order,is_captain&order=sort_order.asc,created_at.asc');
+          const regData = await fetchRestTable('doc_registry?select=codename,real_name,doc_url');
+          hasDocRegistryTable = true;
+          cloudDocRegistry = {};
+          (regData || []).forEach(r => {
+            if (r.codename) cloudDocRegistry[r.codename] = { realName: r.real_name || '', docUrl: r.doc_url || '' };
+          });
+        } catch (_regErr) {
+          hasDocRegistryTable = false;
+        }
+        try {
+          chData = await fetchRestTable('characters?select=id,squad_id,codename,rank,gender,major_academy,minor_academy,grade,real_name,doc_url,image_url,sort_order,is_captain&order=sort_order.asc,created_at.asc');
           hasExtendedCols = true;
-        } catch (_colErr) {
-          hasExtendedCols = false;
-          chData = await fetchRestTable('characters?select=id,squad_id,codename,rank,gender,major_academy,minor_academy,grade,image_url&order=created_at.asc');
+          hasDocCols = true;
+        } catch (_docColErr) {
+          hasDocCols = false;
+          try {
+            chData = await fetchRestTable('characters?select=id,squad_id,codename,rank,gender,major_academy,minor_academy,grade,image_url,sort_order,is_captain&order=sort_order.asc,created_at.asc');
+            hasExtendedCols = true;
+          } catch (_colErr) {
+            hasExtendedCols = false;
+            chData = await fetchRestTable('characters?select=id,squad_id,codename,rank,gender,major_academy,minor_academy,grade,image_url&order=created_at.asc');
+          }
         }
       } catch (err) {
         loadingMessage = `云端数据连接超时：${err.message || err}（建议切换 Wi-Fi / 移动数据，或使用系统自带浏览器打开）`;
@@ -358,18 +621,29 @@
 
       let chRes = await sb
         .from('characters')
-        .select('id, squad_id, codename, rank, gender, major_academy, minor_academy, grade, image_url, sort_order, is_captain')
+        .select('id, squad_id, codename, rank, gender, major_academy, minor_academy, grade, real_name, doc_url, image_url, sort_order, is_captain')
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: true });
 
       if (chRes.error && String(chRes.error.message || '').includes('column')) {
-        hasExtendedCols = false;
+        hasDocCols = false;
         chRes = await sb
           .from('characters')
-          .select('id, squad_id, codename, rank, gender, major_academy, minor_academy, grade, image_url')
+          .select('id, squad_id, codename, rank, gender, major_academy, minor_academy, grade, image_url, sort_order, is_captain')
+          .order('sort_order', { ascending: true })
           .order('created_at', { ascending: true });
+        if (chRes.error && String(chRes.error.message || '').includes('column')) {
+          hasExtendedCols = false;
+          chRes = await sb
+            .from('characters')
+            .select('id, squad_id, codename, rank, gender, major_academy, minor_academy, grade, image_url')
+            .order('created_at', { ascending: true });
+        } else if (!chRes.error) {
+          hasExtendedCols = true;
+        }
       } else if (!chRes.error) {
         hasExtendedCols = true;
+        hasDocCols = true;
       }
 
       if (sqRes.error || chRes.error) {
@@ -380,25 +654,42 @@
       }
       sqData = sqRes.data || [];
       chData = chRes.data || [];
+
+      const regRes = await sb.from('doc_registry').select('codename, real_name, doc_url');
+      if (!regRes.error && Array.isArray(regRes.data)) {
+        hasDocRegistryTable = true;
+        cloudDocRegistry = {};
+        regRes.data.forEach(r => {
+          if (r.codename) cloudDocRegistry[r.codename] = { realName: r.real_name || '', docUrl: r.doc_url || '' };
+        });
+      } else if (regRes.error) {
+        hasDocRegistryTable = false;
+      }
     }
 
     state.squads = sqData;
-    state.characters = chData.map((row, idx) => ({
-      id: row.id,
-      squadId: row.squad_id,
-      codename: row.codename,
-      rank: row.rank,
-      gender: row.gender || '男',
-      majorAcademy: row.major_academy,
-      minorAcademy: row.minor_academy || '',
-      grade: row.grade || (row.squad_id === FACULTY_SQUAD_ID ? '教师' : '一年级'),
-      image: row.image_url || '',
-      sortOrder: typeof row.sort_order === 'number' ? row.sort_order : idx,
-      isCaptain: Boolean(row.is_captain)
-    }));
+    state.characters = chData.map((row, idx) => {
+      const preset = findDocPreset(row.codename);
+      return {
+        id: row.id,
+        squadId: row.squad_id,
+        codename: row.codename,
+        realName: row.real_name || preset.realName || '',
+        docUrl: row.doc_url || preset.docUrl || '',
+        rank: row.rank,
+        gender: row.gender || '男',
+        majorAcademy: row.major_academy,
+        minorAcademy: row.minor_academy || '',
+        grade: row.grade || (row.squad_id === FACULTY_SQUAD_ID ? '教师' : '一年级'),
+        image: row.image_url || '',
+        sortOrder: typeof row.sort_order === 'number' ? row.sort_order : idx,
+        isCaptain: Boolean(row.is_captain)
+      };
+    });
 
     if (isAdmin) {
       await ensureFixedSquadsInDb();
+      autoSyncPresetsToCloud(chData);
     }
 
     if (
@@ -414,6 +705,9 @@
   }
 
   function selectTab(tabId) {
+    if (tabId !== ALL_SQUAD_ID) {
+      activeRankFilter = '';
+    }
     activeSquadId = tabId;
     renderAll();
     els.rosterViewport.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
@@ -557,12 +851,31 @@
   }
 
   function renderBanner() {
-    const showHighRanks = activeSquadId === FACULTY_SQUAD_ID || activeSquadId === ALL_SQUAD_ID;
+    const isAllView = activeSquadId === ALL_SQUAD_ID;
+    const showHighRanks = activeSquadId === FACULTY_SQUAD_ID || isAllView;
     document.querySelectorAll('.legend-high').forEach(el => {
       el.classList.toggle('hidden', !showHighRanks);
     });
-    if (activeSquadId === ALL_SQUAD_ID) {
-      els.squadBannerTitle.textContent = '全体成员';
+    if (els.legendBar) {
+      els.legendBar.classList.toggle('filterable', isAllView);
+      els.legendBar.classList.toggle('has-filter', isAllView && Boolean(activeRankFilter));
+      els.legendBar.querySelectorAll('.legend-rank[data-rank]').forEach(el => {
+        const r = el.dataset.rank;
+        const isSelected = isAllView && activeRankFilter === r;
+        el.classList.toggle('active-filter', isSelected);
+        el.title = isAllView
+          ? (isSelected ? `当前筛选：${r}（再次点击显示全部）` : `点击仅筛选 ${r} 等级成员`)
+          : (RANKS[r]?.label || r);
+      });
+    }
+    if (els.legendTitle) {
+      els.legendTitle.textContent = (isAllView && activeRankFilter)
+        ? `筛选:${activeRankFilter} (点此重置)`
+        : '等级序列';
+      els.legendTitle.title = isAllView ? '点击右侧等级图标可按等级筛选成员' : '';
+    }
+    if (isAllView) {
+      els.squadBannerTitle.textContent = activeRankFilter ? `全体成员 · ${activeRankFilter}` : '全体成员';
       return;
     }
     if (activeSquadId === FACULTY_SQUAD_ID) {
@@ -794,13 +1107,17 @@
         section.appendChild(rowScroll);
         els.rosterTrack.appendChild(section);
       });
+      requestAnimationFrame(updateResponsiveCardSizing);
       return;
     }
 
     const isAllView = activeSquadId === ALL_SQUAD_ID;
-    const chars = isAllView
+    const baseChars = isAllView
       ? sortCharactersForAllView(state.characters)
       : state.characters.filter(c => c.squadId === activeSquadId);
+    const chars = (isAllView && activeRankFilter)
+      ? baseChars.filter(c => c.rank === activeRankFilter)
+      : baseChars;
 
     const maxPerScreen = isAllView ? 12 : 6;
     const isOverflow = chars.length > maxPerScreen;
@@ -817,7 +1134,10 @@
     els.rosterTrack.innerHTML = '';
 
     if (chars.length === 0) {
-      els.rosterTrack.innerHTML = '<div style="color:#64748b;font-size:15px;letter-spacing:2px;">该分组暂未录入档案（管理员登录后可点击右上角录入）</div>';
+      const emptyMsg = (isAllView && activeRankFilter)
+        ? `当前暂无 ${activeRankFilter} 等级成员（再次点击右下角等级图标可取消筛选）`
+        : '该分组暂未录入档案（管理员登录后可点击右上角录入）';
+      els.rosterTrack.innerHTML = `<div style="color:#64748b;font-size:15px;letter-spacing:2px;">${escapeHtml(emptyMsg)}</div>`;
       return;
     }
 
@@ -846,6 +1166,9 @@
     const imgSrc = getCharacterImage(ch);
     const majorFull = ch.majorAcademy ? getAcademyFullName(ch.majorAcademy) : '未设置';
     const minorFull = ch.minorAcademy ? getAcademyFullName(ch.minorAcademy) : '无';
+    const realNameHtml = ch.realName
+      ? `<div><strong>姓　　名：</strong>${escapeHtml(ch.realName)}</div>`
+      : '';
     const academyRowsHtml = isFaculty
       ? `<div><strong>所属学院：</strong>${escapeHtml(majorFull)}</div>`
       : `
@@ -853,23 +1176,96 @@
             <div><strong>辅修学院：</strong>${escapeHtml(minorFull)}</div>
         `;
 
+    const activeDocUrl = (ch.docUrl || '').trim();
+    const statusText = activeDocUrl
+      ? `CLOUD ARCHIVE LINKED // ${ch.realName || ch.codename}`
+      : 'CLOUD ARCHIVE // 该成员的档案未公开';
+
+    const adminEditBtnHtml = isAdmin
+      ? `<button type="button" class="cyber-btn" id="detailQuickEditBtn">编辑姓名 / 绑定文档</button>`
+      : '';
+
+    const docToolsHtml = activeDocUrl
+      ? `
+        <button type="button" class="doc-tool-btn ${docDarkFilter ? 'active' : ''}" id="toggleDocFilterBtn" title="将白底黑字文档反色融合为深色科技风（若文档内含彩图可切回原色）">
+          ${docDarkFilter ? '深色融合：开' : '深色融合：关'}
+        </button>
+        <a class="doc-tool-btn" href="${escapeHtml(activeDocUrl)}" target="_blank" rel="noopener noreferrer">新窗口打开 ↗</a>
+      `
+      : '';
+
+    const docContentHtml = activeDocUrl
+      ? `<iframe class="doc-iframe ${docDarkFilter ? 'dark-filter' : ''}" id="detailDocIframe" src="${escapeHtml(activeDocUrl)}" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`
+      : `
+        <div class="doc-empty-state">
+          <div class="doc-empty-title">该成员的档案未公开</div>
+        </div>
+      `;
+
     els.detailBody.innerHTML = `
-      <div class="detail-layout">
-        <img class="detail-portrait" src="${imgSrc}" alt="${escapeHtml(ch.codename)}" />
-        <div>
+      <div class="detail-terminal">
+        <div class="detail-left">
+          <div class="detail-portrait-wrap">
+            <img class="detail-portrait" src="${imgSrc}" alt="${escapeHtml(ch.codename)}" />
+          </div>
           <div class="modal-tag">${rankMeta.label}</div>
           <h3 class="modal-title">${escapeHtml(ch.codename)}</h3>
+          ${ch.realName ? `<div class="detail-realname">${escapeHtml(ch.realName)}</div>` : ''}
           <div class="detail-meta-list">
+            ${realNameHtml}
             <div><strong>评　　级：</strong>${escapeHtml(rankMeta.name)}（${escapeHtml(ch.rank)}）</div>
             <div><strong>性　　别：</strong>${escapeHtml(ch.gender || '男')}</div>
             <div><strong>小　　队：</strong>${escapeHtml(squadName)}</div>
             <div><strong>${isFaculty ? '教职身份' : '当前年级'}：</strong>${escapeHtml(ch.grade)}</div>
             ${academyRowsHtml}
           </div>
+          <div class="detail-left-actions">
+            ${adminEditBtnHtml}
+          </div>
+        </div>
+
+        <div class="detail-doc-pane">
+          <div class="doc-terminal-bar">
+            <div class="doc-terminal-status">
+              <span class="doc-status-dot ${activeDocUrl ? '' : 'idle'}"></span>
+              <span>${escapeHtml(statusText)}</span>
+            </div>
+            <div class="doc-terminal-tools">
+              ${docToolsHtml}
+            </div>
+          </div>
+          <div class="doc-iframe-wrap">
+            ${docContentHtml}
+          </div>
         </div>
       </div>
     `;
+
+    const filterBtn = document.getElementById('toggleDocFilterBtn');
+    if (filterBtn) {
+      filterBtn.addEventListener('click', () => {
+        docDarkFilter = !docDarkFilter;
+        const iframe = document.getElementById('detailDocIframe');
+        if (iframe) iframe.classList.toggle('dark-filter', docDarkFilter);
+        filterBtn.classList.toggle('active', docDarkFilter);
+        filterBtn.textContent = docDarkFilter ? '深色融合：开' : '深色融合：关';
+      });
+    }
+
+    const quickEditBtn = document.getElementById('detailQuickEditBtn');
+    if (quickEditBtn) {
+      quickEditBtn.addEventListener('click', () => {
+        closeDetailModal();
+        openEditor(ch.id);
+      });
+    }
+
     els.detailModal.classList.remove('hidden');
+  }
+
+  function closeDetailModal() {
+    els.detailModal.classList.add('hidden');
+    els.detailBody.innerHTML = '';
   }
 
   function renderAdminUI() {
@@ -954,6 +1350,8 @@
     els.editorTitle.textContent = editing ? `编辑档案 · ${editing.codename}` : '录入新成员';
     els.charId.value = editing ? editing.id : '';
     els.charCodename.value = editing ? editing.codename : '';
+    if (els.charRealName) els.charRealName.value = editing ? (editing.realName || '') : '';
+    if (els.charDocUrl) els.charDocUrl.value = editing ? (editing.docUrl || '') : '';
     els.charRank.value = editing ? editing.rank : 'RS';
     els.charGender.value = editing ? (editing.gender || '男') : '男';
     els.charImageFile.value = '';
@@ -1222,8 +1620,47 @@
     await loadCloudData();
   });
 
+  // 全体成员视图：点击右下角等级序列图标直接筛选对应等级（再次点击或点标题取消筛选）
+  if (els.legendBar) {
+    els.legendBar.addEventListener('click', (e) => {
+      if (activeSquadId !== ALL_SQUAD_ID) return;
+      const rankEl = e.target.closest('.legend-rank[data-rank]');
+      if (rankEl) {
+        e.stopPropagation();
+        const clickedRank = rankEl.dataset.rank;
+        activeRankFilter = (activeRankFilter === clickedRank) ? '' : clickedRank;
+        renderRoster();
+        els.rosterViewport.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+        return;
+      }
+      if (e.target.closest('#legendTitle') && activeRankFilter) {
+        e.stopPropagation();
+        activeRankFilter = '';
+        renderRoster();
+        els.rosterViewport.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+      }
+    });
+  }
+
   els.charSquad.addEventListener('change', () => syncGradeAndCaptainField(els.charGrade.value));
   els.charGender.addEventListener('change', updateEditorPreview);
+
+  // 录入/编辑成员时：输入代号后若姓名或文档链接为空，自动从云端预存池匹配带出
+  if (els.charCodename) {
+    const autoFillFromRegistry = () => {
+      const code = (els.charCodename.value || '').trim();
+      if (!code) return;
+      const preset = findDocPreset(code);
+      if (preset.realName && els.charRealName && !els.charRealName.value.trim()) {
+        els.charRealName.value = preset.realName;
+      }
+      if (preset.docUrl && els.charDocUrl && !els.charDocUrl.value.trim()) {
+        els.charDocUrl.value = preset.docUrl;
+      }
+    };
+    els.charCodename.addEventListener('blur', autoFillFromRegistry);
+    els.charCodename.addEventListener('change', autoFillFromRegistry);
+  }
 
   els.charImageFile.addEventListener('change', (e) => {
     const file = e.target.files?.[0];
@@ -1265,10 +1702,14 @@
 
       const existing = existingId ? state.characters.find(c => c.id === existingId) : null;
       const sameGroupCount = state.characters.filter(c => c.squadId === squadId).length;
+      const cleanCodename = els.charCodename.value.trim().slice(0, 6);
+      const preset = findDocPreset(cleanCodename);
+      const realNameVal = (els.charRealName?.value || '').trim() || (!existingId ? (preset.realName || '') : '');
+      const docUrlVal = (els.charDocUrl?.value || '').trim() || (!existingId ? (preset.docUrl || '') : '');
       const row = {
         id,
         squad_id: squadId,
-        codename: els.charCodename.value.trim().slice(0, 6),
+        codename: cleanCodename,
         rank: els.charRank.value,
         gender: els.charGender.value,
         grade: els.charGrade.value,
@@ -1281,15 +1722,31 @@
         row.sort_order = existing ? existing.sortOrder : (sameGroupCount + 1);
         row.is_captain = setCaptain;
       }
+      if (hasDocCols || realNameVal || docUrlVal) {
+        row.real_name = realNameVal;
+        row.doc_url = docUrlVal;
+      }
 
       // 如果设为队长，先清除该小队其他人的队长标记（每队仅 1 名队长）
       if (setCaptain && hasExtendedCols) {
         await sb.from('characters').update({ is_captain: false }).eq('squad_id', squadId);
       }
 
-      const { error } = existingId
+      let { error } = existingId
         ? await sb.from('characters').update(row).eq('id', id)
         : await sb.from('characters').insert(row);
+
+      if (error && String(error.message || '').includes('column') && ('real_name' in row || 'doc_url' in row)) {
+        if (realNameVal || docUrlVal) {
+          throw new Error('数据库尚未添加姓名与文档链接字段，请先在 Supabase SQL Editor 运行两行升级语句：\nalter table public.characters add column if not exists real_name text not null default \'\';\nalter table public.characters add column if not exists doc_url text not null default \'\';');
+        }
+        delete row.real_name;
+        delete row.doc_url;
+        const retry = existingId
+          ? await sb.from('characters').update(row).eq('id', id)
+          : await sb.from('characters').insert(row);
+        error = retry.error;
+      }
       if (error) throw error;
 
       if (activeSquadId !== ALL_SQUAD_ID) activeSquadId = squadId;
@@ -1310,6 +1767,9 @@
     });
     els.batchPaneRoster.classList.toggle('hidden', tab !== 'roster');
     els.batchPaneImages.classList.toggle('hidden', tab !== 'images');
+    if (els.batchPaneDocs) {
+      els.batchPaneDocs.classList.toggle('hidden', tab !== 'docs');
+    }
   }
 
   function openBatchModal(tab = 'roster') {
@@ -1497,8 +1957,10 @@
       const toUpdate = [];
       validRows.forEach((r, i) => {
         const squad_id = r.isFaculty ? FACULTY_SQUAD_ID : r.isUnassigned ? UNASSIGNED_SQUAD_ID : squadMap.get(r.squadName);
+        const preset = findDocPreset(r.codename);
         if (r.existingId) {
-          toUpdate.push({
+          const existingChar = state.characters.find(c => c.id === r.existingId);
+          const upd = {
             id: r.existingId,
             squad_id,
             codename: r.codename,
@@ -1507,7 +1969,12 @@
             grade: r.grade,
             major_academy: r.major,
             minor_academy: r.minor
-          });
+          };
+          if (hasDocCols) {
+            if (!existingChar?.realName && preset.realName) upd.real_name = preset.realName;
+            if (!existingChar?.docUrl && preset.docUrl) upd.doc_url = preset.docUrl;
+          }
+          toUpdate.push(upd);
         } else {
           const item = {
             id: `c-${Date.now()}-${i}`,
@@ -1524,6 +1991,10 @@
           if (hasExtendedCols) {
             item.sort_order = state.characters.length + i + 1;
             item.is_captain = false;
+          }
+          if (hasDocCols) {
+            item.real_name = preset.realName || '';
+            item.doc_url = preset.docUrl || '';
           }
           toInsert.push(item);
         }
@@ -1612,6 +2083,320 @@
     }
   });
 
+  // ===== 标签页 3：从腾讯文档总目录一键解析超链接与姓名 =====
+  function extractCodeAndRealName(rawLabel) {
+    const cleaned = String(rawLabel || '').replace(/\\([\[\]])/g, '$1').replace(/\s+/g, ' ').trim();
+    const m = cleaned.match(/^[\[【]([^\]】]+)[\]】]\s*(.*)$/);
+    if (!m) return null;
+    const codename = m[1].trim();
+    // 剥离末尾可能连带复制进来的剧情标签与括号备注，例如 [除蛇行动] 或 （二年级RE）
+    const realName = (m[2] || '')
+      .replace(/(\s*[\[【][^\]】]+[\]】])+\s*$/, '')
+      .replace(/\s*[（(][^）)]*(RS|BE|RE|NE|SE|SS|年级)[^）)]*[）)]\s*$/i, '')
+      .trim();
+    if (!codename) return null;
+    return { codename, realName };
+  }
+
+  // 浏览器端免依赖直接解压并解析腾讯文档导出的 .docx（提取 Word HYPERLINK 域代码与关系超链接）
+  async function extractLinksFromDocxFile(file) {
+    const buf = await file.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    const view = new DataView(buf);
+    const decoder = new TextDecoder('utf-8');
+
+    // 从末尾定位 ZIP EOCD 记录，兼容带 data descriptor (size=0) 的 docx
+    let eocdOffset = -1;
+    for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+      if (view.getUint32(i, true) === 0x06054b50) {
+        eocdOffset = i;
+        break;
+      }
+    }
+    if (eocdOffset === -1) throw new Error('不是有效的 .docx 文件');
+
+    const cdEntries = view.getUint16(eocdOffset + 10, true);
+    let cdPos = view.getUint32(eocdOffset + 16, true);
+    const zipFiles = new Map();
+
+    for (let e = 0; e < cdEntries; e++) {
+      if (view.getUint32(cdPos, true) !== 0x02014b50) break;
+      const method = view.getUint16(cdPos + 10, true);
+      const compSize = view.getUint32(cdPos + 20, true);
+      const nameLen = view.getUint16(cdPos + 28, true);
+      const extraLen = view.getUint16(cdPos + 30, true);
+      const commentLen = view.getUint16(cdPos + 32, true);
+      const localOffset = view.getUint32(cdPos + 42, true);
+      const name = decoder.decode(bytes.subarray(cdPos + 46, cdPos + 46 + nameLen));
+      cdPos += 46 + nameLen + extraLen + commentLen;
+
+      if (name === 'word/document.xml' || name === 'word/_rels/document.xml.rels') {
+        const lNameLen = view.getUint16(localOffset + 26, true);
+        const lExtraLen = view.getUint16(localOffset + 28, true);
+        const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+        const slice = bytes.subarray(dataStart, dataStart + compSize);
+        if (method === 0) {
+          zipFiles.set(name, decoder.decode(slice));
+        } else if (method === 8 && typeof DecompressionStream !== 'undefined') {
+          const ds = new DecompressionStream('deflate-raw');
+          const stream = new Blob([slice]).stream().pipeThrough(ds);
+          const text = await new Response(stream).text();
+          zipFiles.set(name, text);
+        }
+      }
+    }
+
+    const docXmlStr = zipFiles.get('word/document.xml');
+    if (!docXmlStr) throw new Error('未能读取 .docx 内部文档结构');
+
+    const parser = new DOMParser();
+    const relMap = new Map();
+    const relXmlStr = zipFiles.get('word/_rels/document.xml.rels');
+    if (relXmlStr) {
+      const relDoc = parser.parseFromString(relXmlStr, 'application/xml');
+      Array.from(relDoc.getElementsByTagName('Relationship')).forEach(rel => {
+        const id = rel.getAttribute('Id');
+        const target = rel.getAttribute('Target');
+        if (id && target && /^https?:\/\//i.test(target)) relMap.set(id, target);
+      });
+    }
+
+    const xmlDoc = parser.parseFromString(docXmlStr, 'application/xml');
+    const results = [];
+    const seen = new Set();
+
+    // A. 提取腾讯文档导出的 Word 域代码：HYPERLINK https://docs.qq.com/doc/...
+    const paras = Array.from(xmlDoc.getElementsByTagName('w:p'));
+    paras.forEach(p => {
+      let inField = false;
+      let inResult = false;
+      let instr = '';
+      let disp = '';
+      Array.from(p.getElementsByTagName('w:r')).forEach(r => {
+        const fc = r.getElementsByTagName('w:fldChar')[0];
+        if (fc) {
+          const t = fc.getAttribute('w:fldCharType') || fc.getAttribute('fldCharType');
+          if (t === 'begin') {
+            inField = true;
+            inResult = false;
+            instr = '';
+            disp = '';
+          } else if (t === 'separate') {
+            inResult = true;
+          } else if (t === 'end') {
+            const urlMatch = instr.match(/HYPERLINK\s+"?(https?:\/\/[^"\s]+)"?/i);
+            const parsed = extractCodeAndRealName(disp);
+            if (urlMatch && parsed && !seen.has(parsed.codename)) {
+              seen.add(parsed.codename);
+              results.push({ ...parsed, docUrl: urlMatch[1].trim() });
+            }
+            inField = false;
+            inResult = false;
+          }
+        } else if (inField) {
+          if (!inResult) {
+            Array.from(r.getElementsByTagName('w:instrText')).forEach(n => { instr += n.textContent || ''; });
+          } else {
+            Array.from(r.getElementsByTagName('w:t')).forEach(n => { disp += n.textContent || ''; });
+          }
+        }
+      });
+    });
+
+    // B. 兼容标准 Word <w:hyperlink r:id="..."> 超链接节点
+    Array.from(xmlDoc.getElementsByTagName('w:hyperlink')).forEach(hl => {
+      const rId = hl.getAttribute('r:id') || hl.getAttribute('id');
+      const url = rId ? relMap.get(rId) : '';
+      if (!url) return;
+      const text = Array.from(hl.getElementsByTagName('w:t')).map(n => n.textContent || '').join('');
+      const parsed = extractCodeAndRealName(text);
+      if (parsed && !seen.has(parsed.codename)) {
+        seen.add(parsed.codename);
+        results.push({ ...parsed, docUrl: url });
+      }
+    });
+
+    return results;
+  }
+
+  function renderDocSyncItems(items, emptyTip = '等待选择 .docx 文件或粘贴总目录内容...') {
+    parsedBatchDocs = items.map(it => {
+      const target = state.characters.find(c =>
+        c.codename === it.codename || c.codename === it.codename.slice(0, 6)
+      );
+      return { ...it, char: target || null };
+    });
+
+    if (parsedBatchDocs.length === 0) {
+      els.batchDocSummary.textContent = emptyTip;
+      els.batchDocPreviewWrap.classList.add('hidden');
+      els.runBatchDocsBtn.disabled = true;
+      return;
+    }
+
+    const okCount = parsedBatchDocs.filter(d => d.char).length;
+    const prestoreCount = parsedBatchDocs.length - okCount;
+    els.batchDocSummary.textContent = `共提取 ${parsedBatchDocs.length} 条档案链接：已匹配现有成员 ${okCount} 人，暂未录入网站 ${prestoreCount} 人（将一并预存云端，后续新增同代号成员自动绑定）`;
+    els.batchDocPreviewBody.innerHTML = parsedBatchDocs.map(d => `
+      <tr>
+        <td class="${d.char ? 'tag-ok' : 'tag-warn'}">${d.char ? '已匹配成员' : '预存云端待绑定'}</td>
+        <td>${escapeHtml(d.codename)}</td>
+        <td>${escapeHtml(d.realName || '—')}</td>
+        <td style="max-width:280px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(d.docUrl)}</td>
+      </tr>
+    `).join('');
+    els.batchDocPreviewWrap.classList.remove('hidden');
+    els.runBatchDocsBtn.disabled = parsedBatchDocs.length === 0;
+  }
+
+  function parseDocPasteContent() {
+    if (!els.docPasteZone) return;
+    const items = [];
+    const seenCodes = new Set();
+
+    els.docPasteZone.querySelectorAll('a[href]').forEach(a => {
+      const href = (a.getAttribute('href') || '').trim();
+      if (!/^https?:\/\//i.test(href)) return;
+      const parsed = extractCodeAndRealName(a.textContent || '');
+      if (!parsed || seenCodes.has(parsed.codename)) return;
+      seenCodes.add(parsed.codename);
+      items.push({ ...parsed, docUrl: href });
+    });
+
+    const plain = (els.docPasteZone.innerText || els.docPasteZone.textContent || '').trim();
+    if (plain) {
+      const mdRegex = /\[(\\?[\[【][^\]】]+\\?[\]】][^\]\n]*)\]\((https?:\/\/[^)\s]+)\)/g;
+      let match;
+      while ((match = mdRegex.exec(plain)) !== null) {
+        const parsed = extractCodeAndRealName(match[1]);
+        if (!parsed || seenCodes.has(parsed.codename)) continue;
+        seenCodes.add(parsed.codename);
+        items.push({ ...parsed, docUrl: match[2].trim() });
+      }
+      plain.split(/\r?\n/).forEach(line => {
+        const lineMatch = line.trim().match(/^([\[【][^\]】]+[\]】][^\t ]*)\s+(https?:\/\/\S+)/);
+        if (!lineMatch) return;
+        const parsed = extractCodeAndRealName(lineMatch[1]);
+        if (!parsed || seenCodes.has(parsed.codename)) return;
+        seenCodes.add(parsed.codename);
+        items.push({ ...parsed, docUrl: lineMatch[2].trim() });
+      });
+    }
+
+    renderDocSyncItems(
+      items,
+      plain ? '未识别到超链接条目（建议直接点击上方「选择总目录 .docx 文件」导入）' : '等待选择 .docx 文件或粘贴总目录内容...'
+    );
+  }
+
+  if (els.docPasteZone) {
+    els.docPasteZone.addEventListener('input', () => parseDocPasteContent());
+    els.docPasteZone.addEventListener('paste', () => {
+      setTimeout(parseDocPasteContent, 40);
+    });
+  }
+
+  if (els.docxImportFile) {
+    els.docxImportFile.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const items = await extractLinksFromDocxFile(file);
+        renderDocSyncItems(items, '该 .docx 文件中未检测到 [代号]姓名 格式的超链接');
+      } catch (err) {
+        alert('解析 .docx 失败：' + (err.message || err));
+      } finally {
+        els.docxImportFile.value = '';
+      }
+    });
+  }
+
+  if (els.loadPresetDocsBtn) {
+    els.loadPresetDocsBtn.addEventListener('click', () => {
+      const merged = getMergedDocRegistry();
+      const items = Object.entries(merged).map(([codename, v]) => ({
+        codename,
+        realName: v.realName,
+        docUrl: v.docUrl
+      }));
+      renderDocSyncItems(items);
+    });
+  }
+
+  if (els.clearDocPasteBtn) {
+    els.clearDocPasteBtn.addEventListener('click', () => {
+      els.docPasteZone.innerHTML = '';
+      renderDocSyncItems([]);
+    });
+  }
+
+  if (els.runBatchDocsBtn) {
+    els.runBatchDocsBtn.addEventListener('click', async () => {
+      if (parsedBatchDocs.length === 0) return;
+      const tasks = parsedBatchDocs.filter(d => d.char);
+      const prestoreCount = parsedBatchDocs.length - tasks.length;
+      els.runBatchDocsBtn.disabled = true;
+      els.runBatchDocsBtn.textContent = '正在同步到云端...';
+      try {
+        // 1. 写入本地缓存 + 云端 doc_registry 预存表（包括暂未录入网站的成员，供后续新增同代号角色自动绑定）
+        const localCache = readLocalDocRegistry();
+        const registryRows = [];
+        parsedBatchDocs.forEach(item => {
+          localCache[item.codename] = { realName: item.realName || '', docUrl: item.docUrl || '' };
+          cloudDocRegistry[item.codename] = { realName: item.realName || '', docUrl: item.docUrl || '' };
+          registryRows.push({
+            codename: item.codename,
+            real_name: item.realName || '',
+            doc_url: item.docUrl || '',
+            updated_at: new Date().toISOString()
+          });
+        });
+        writeLocalDocRegistry(localCache);
+
+        let cloudRegistrySaved = false;
+        if (sb && registryRows.length > 0) {
+          const { error: regErr } = await sb.from('doc_registry').upsert(registryRows, { onConflict: 'codename' });
+          if (!regErr) {
+            hasDocRegistryTable = true;
+            cloudRegistrySaved = true;
+          } else {
+            hasDocRegistryTable = false;
+          }
+        }
+
+        // 2. 更新当前已匹配到的现有成员
+        let done = 0;
+        for (const t of tasks) {
+          const payload = { doc_url: t.docUrl };
+          if (t.realName) payload.real_name = t.realName;
+          const { error } = await sb.from('characters').update(payload).eq('id', t.char.id);
+          if (error) {
+            if (String(error.message || '').includes('column')) {
+              throw new Error('数据库尚未添加姓名与文档链接字段，请先在 Supabase SQL Editor 运行升级语句：\nalter table public.characters add column if not exists real_name text not null default \'\';\nalter table public.characters add column if not exists doc_url text not null default \'\';');
+            }
+            throw error;
+          }
+          done++;
+        }
+        await loadCloudData();
+        els.docPasteZone.innerHTML = '';
+        parseDocPasteContent();
+        const prestoreNote = prestoreCount > 0
+          ? (cloudRegistrySaved
+            ? `\n另有 ${prestoreCount} 名暂未录入成员的链接已预存至云端，后续新增同代号角色将自动绑定！`
+            : `\n另有 ${prestoreCount} 名暂未录入成员的链接已预存，后续新增同代号角色将自动绑定！（如需跨设备云端预存表，可在 Supabase 运行最新升级 SQL）`)
+          : '';
+        alert(`同步完成！已为 ${done} 名现有成员批量绑定腾讯文档链接与姓名。${prestoreNote}`);
+        els.batchModal.classList.add('hidden');
+      } catch (err) {
+        alert('同步失败：' + (err.message || err));
+      } finally {
+        els.runBatchDocsBtn.disabled = false;
+        els.runBatchDocsBtn.textContent = '一键同步姓名与文档链接';
+      }
+    });
+  }
+
   // ===== 全局角色搜索与跨页签跳转定位 =====
   function getCharacterTargetTab(ch) {
     if (isFacultySquad(ch.squadId)) return FACULTY_SQUAD_ID;
@@ -1661,19 +2446,20 @@
     }
 
     searchMatches = state.characters.filter(ch =>
-      ch.codename.toLowerCase().includes(q)
+      ch.codename.toLowerCase().includes(q) ||
+      (ch.realName && ch.realName.toLowerCase().includes(q))
     );
     searchActiveIndex = 0;
 
     if (searchMatches.length === 0) {
-      els.searchDropdown.innerHTML = '<div class="search-empty">未找到匹配代号的人员</div>';
+      els.searchDropdown.innerHTML = '<div class="search-empty">未找到匹配代号或姓名的人员</div>';
       els.searchDropdown.classList.remove('hidden');
       return;
     }
 
     els.searchDropdown.innerHTML = searchMatches.map((ch, idx) => `
       <button type="button" class="search-item ${idx === 0 ? 'active' : ''}" data-search-id="${escapeHtml(ch.id)}">
-        <span class="search-item-name">${escapeHtml(ch.codename)} <small style="opacity:0.7;">(${escapeHtml(ch.rank)})</small></span>
+        <span class="search-item-name">${escapeHtml(ch.codename)}${ch.realName ? ` · ${escapeHtml(ch.realName)}` : ''} <small style="opacity:0.7;">(${escapeHtml(ch.rank)})</small></span>
         <span class="search-item-group">${escapeHtml(getCharacterGroupName(ch))}</span>
       </button>
     `).join('');
@@ -1736,8 +2522,16 @@
 
   document.querySelectorAll('[data-close]').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.getElementById(btn.dataset.close)?.classList.add('hidden');
+      if (btn.dataset.close === 'detailModal') {
+        closeDetailModal();
+      } else {
+        document.getElementById(btn.dataset.close)?.classList.add('hidden');
+      }
     });
+  });
+
+  els.detailModal.addEventListener('click', (e) => {
+    if (e.target === els.detailModal) closeDetailModal();
   });
 
   async function init() {

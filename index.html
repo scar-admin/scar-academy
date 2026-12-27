@@ -166,18 +166,18 @@
         <div class="scroll-progress-bar"><div class="scroll-progress-fill" id="scrollProgressFill"></div></div>
       </div>
       <div class="legend-bar" id="legendBar">
-        <span class="legend-title">等级序列</span>
-        <span class="legend-rank rank-RS">RS</span>
+        <span class="legend-title" id="legendTitle">等级序列</span>
+        <span class="legend-rank rank-RS" data-rank="RS">RS</span>
         <span class="legend-arrow">▸</span>
-        <span class="legend-rank rank-BE">BE</span>
+        <span class="legend-rank rank-BE" data-rank="BE">BE</span>
         <span class="legend-arrow">▸</span>
-        <span class="legend-rank rank-RE">RE</span>
+        <span class="legend-rank rank-RE" data-rank="RE">RE</span>
         <span class="legend-arrow">▸</span>
-        <span class="legend-rank rank-NE">NE</span>
+        <span class="legend-rank rank-NE" data-rank="NE">NE</span>
         <span class="legend-arrow legend-high hidden">▸</span>
-        <span class="legend-rank rank-SE legend-high hidden">SE</span>
+        <span class="legend-rank rank-SE legend-high hidden" data-rank="SE">SE</span>
         <span class="legend-arrow legend-high hidden">▸</span>
-        <span class="legend-rank rank-SS legend-high hidden">SS</span>
+        <span class="legend-rank rank-SS legend-high hidden" data-rank="SS">SS</span>
       </div>
     </footer>
   </main>
@@ -227,9 +227,16 @@
           <div class="editor-fields">
             <div class="form-row">
               <div class="form-group">
-                <label for="charCodename">代号（最多 6 字）*</label>
-                <input type="text" id="charCodename" maxlength="6" placeholder="例如：白鸦、零号机" required />
+                <label for="charCodename">代号（框体竖排，最多 6 字）*</label>
+                <input type="text" id="charCodename" maxlength="6" placeholder="例如：心剑、白鸦" required />
               </div>
+              <div class="form-group">
+                <label for="charRealName">姓名 / 全名（仅点开详情页展示，选填）</label>
+                <input type="text" id="charRealName" maxlength="40" placeholder="例如：芙兰朵·艾莉薇安" />
+              </div>
+            </div>
+
+            <div class="form-row">
               <div class="form-group">
                 <label for="charRank">等级 *</label>
                 <select id="charRank" required>
@@ -241,9 +248,6 @@
                   <option value="SS">SS（高级资深愈痕者）</option>
                 </select>
               </div>
-            </div>
-
-            <div class="form-row">
               <div class="form-group">
                 <label for="charGender">性别（无立绘时显示对应剪影）*</label>
                 <select id="charGender" required>
@@ -251,6 +255,9 @@
                   <option value="女">女</option>
                 </select>
               </div>
+            </div>
+
+            <div class="form-row">
               <div class="form-group">
                 <label for="charGrade" id="charGradeLabel">年级 *</label>
                 <select id="charGrade" required>
@@ -260,20 +267,17 @@
                   <option value="四年级">四年级</option>
                 </select>
               </div>
-            </div>
-
-            <div class="form-row">
               <div class="form-group">
                 <label for="charSquad">所属小队 / 分组 *</label>
                 <select id="charSquad" required></select>
               </div>
-              <div class="form-group captain-field" id="captainField">
-                <label>小队职务</label>
-                <label class="checkbox-inline captain-check">
-                  <input type="checkbox" id="charIsCaptain" />
-                  <span>设为本小队队长（每队仅 1 人）</span>
-                </label>
-              </div>
+            </div>
+
+            <div class="form-group captain-field" id="captainField">
+              <label class="checkbox-inline captain-check">
+                <input type="checkbox" id="charIsCaptain" />
+                <span>设为本小队队长（每队仅 1 人）</span>
+              </label>
             </div>
 
             <div class="form-row">
@@ -285,6 +289,11 @@
                 <label for="charMinorAcademy">辅修学院（下方展示，选填）</label>
                 <select id="charMinorAcademy"></select>
               </div>
+            </div>
+
+            <div class="form-group">
+              <label for="charDocUrl">腾讯文档链接（选填，填写后点开卡片右侧框内直接展示文档）</label>
+              <input type="url" id="charDocUrl" placeholder="https://docs.qq.com/doc/..." />
             </div>
 
             <div class="form-group">
@@ -322,6 +331,7 @@
       <div class="batch-tabs">
         <button type="button" class="batch-tab active" data-batch-tab="roster">1. 批量导入小队与人员</button>
         <button type="button" class="batch-tab" data-batch-tab="images">2. 批量上传人物立绘</button>
+        <button type="button" class="batch-tab" data-batch-tab="docs">3. 总目录文档链接/姓名同步</button>
       </div>
 
       <!-- 标签页 1：批量导入名单 -->
@@ -375,6 +385,37 @@
         <div class="modal-actions">
           <button type="button" class="cyber-btn" data-close="batchModal">关闭</button>
           <button type="button" class="cyber-btn primary" id="runBatchImagesBtn" disabled>开始批量上传</button>
+        </div>
+      </div>
+
+      <!-- 标签页 3：从腾讯文档总目录（支持 .docx 上传或直接复制粘贴）一键提取超链接与本名 -->
+      <div class="batch-pane hidden" id="batchPaneDocs">
+        <p class="batch-tip">
+          支持两种方式导入总目录超链接（自动识别 <code>[代号]姓名</code> / <code>【代号】姓名</code> 并剥离活动后缀；<strong>暂未录入网站的人员链接也会预存到云端，后续新增同名代号成员时自动绑定</strong>）：<br/>
+          ① <strong>推荐：直接选择腾讯文档导出的 <code>.docx</code> 文件</strong>（精准提取全部隐藏超链接与长姓名）；<br/>
+          ② 或在腾讯文档网页中选中行复制（Ctrl+C），粘贴到下方区域。
+        </p>
+        <div class="batch-toolbar">
+          <label class="cyber-btn primary" style="cursor:pointer;">
+            选择总目录 .docx 文件
+            <input type="file" id="docxImportFile" accept=".docx" style="display:none;" />
+          </label>
+          <button type="button" class="cyber-btn" id="loadPresetDocsBtn">载入本次已解析的 96 人目录</button>
+          <button type="button" class="cyber-btn" id="clearDocPasteBtn">清空</button>
+        </div>
+        <div id="docPasteZone" class="doc-paste-zone" contenteditable="true" data-placeholder="在此处按 Ctrl+V 粘贴从腾讯文档总目录复制的超链接列表（也支持粘贴 [[代号]姓名](链接) 格式）..."></div>
+        <div class="batch-summary" id="batchDocSummary">等待粘贴总目录内容...</div>
+        <div class="batch-preview-wrap hidden" id="batchDocPreviewWrap">
+          <table class="batch-table">
+            <thead>
+              <tr><th>匹配状态</th><th>识别代号</th><th>提取姓名</th><th>文档链接</th></tr>
+            </thead>
+            <tbody id="batchDocPreviewBody"></tbody>
+          </table>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="cyber-btn" data-close="batchModal">关闭</button>
+          <button type="button" class="cyber-btn primary" id="runBatchDocsBtn" disabled>一键同步姓名与文档链接</button>
         </div>
       </div>
     </div>
