@@ -227,18 +227,39 @@
 
     state.squads.forEach(sq => {
       const count = state.characters.filter(c => c.squadId === sq.id).length;
-      const btn = document.createElement('button');
-      btn.className = 'squad-btn' + (sq.id === activeSquadId ? ' active' : '');
-      btn.innerHTML = `
-        <span class="squad-btn-name">${escapeHtml(sq.name)}</span>
-        <span class="squad-btn-meta">${String(count).padStart(2, '0')}</span>
+      const item = document.createElement('div');
+      item.className = 'squad-btn' + (sq.id === activeSquadId ? ' active' : '');
+      item.setAttribute('role', 'button');
+      item.setAttribute('tabindex', '0');
+      const opsHtml = isAdmin ? `
+        <button type="button" class="squad-op-btn" data-rename-squad="${sq.id}" title="重命名小队">改名</button>
+        <button type="button" class="squad-op-btn del" data-del-squad="${sq.id}" title="删除小队">删</button>
+      ` : '';
+      item.innerHTML = `
+        <span class="squad-btn-name" title="${escapeHtml(sq.name)}">${escapeHtml(sq.name)}</span>
+        <span class="squad-btn-right">
+          ${opsHtml}
+          <span class="squad-btn-meta">${String(count).padStart(2, '0')}</span>
+        </span>
       `;
-      btn.addEventListener('click', () => {
+      item.addEventListener('click', (e) => {
+        const renameBtn = e.target.closest('[data-rename-squad]');
+        const delBtn = e.target.closest('[data-del-squad]');
+        if (renameBtn) {
+          e.stopPropagation();
+          renameSquad(renameBtn.dataset.renameSquad);
+          return;
+        }
+        if (delBtn) {
+          e.stopPropagation();
+          deleteSquad(delBtn.dataset.delSquad);
+          return;
+        }
         activeSquadId = sq.id;
         renderAll();
         els.rosterViewport.scrollTo({ left: 0, behavior: 'smooth' });
       });
-      els.squadList.appendChild(btn);
+      els.squadList.appendChild(item);
     });
   }
 
@@ -455,6 +476,38 @@
     if (error) throw error;
     const { data } = sb.storage.from('portraits').getPublicUrl(filePath);
     return data.publicUrl;
+  }
+
+  async function renameSquad(squadId) {
+    const target = state.squads.find(s => s.id === squadId);
+    if (!target) return;
+    const newName = prompt('请输入新的小队 / 分组名称：', target.name);
+    if (!newName || !newName.trim() || newName.trim() === target.name) return;
+    const { error } = await sb.from('squads').update({ name: newName.trim() }).eq('id', squadId);
+    if (error) {
+      alert('重命名小队失败：' + error.message);
+      return;
+    }
+    await loadCloudData();
+  }
+
+  async function deleteSquad(squadId) {
+    const target = state.squads.find(s => s.id === squadId);
+    if (!target) return;
+    const memberCount = state.characters.filter(c => c.squadId === squadId).length;
+    const msg = memberCount > 0
+      ? `小队「${target.name}」下还有 ${memberCount} 名学员，删除小队会同时删除这些学员的档案！\n如需保留学员，请先点「取消」，将他们编辑转移到其他小队后再删。\n\n确定仍要删除吗？`
+      : `确定要删除小队「${target.name}」吗？`;
+    if (!confirm(msg)) return;
+    const { error } = await sb.from('squads').delete().eq('id', squadId);
+    if (error) {
+      alert('删除小队失败：' + error.message);
+      return;
+    }
+    if (activeSquadId === squadId) {
+      activeSquadId = ALL_SQUAD_ID;
+    }
+    await loadCloudData();
   }
 
   async function deleteCharacter(charId) {
@@ -696,8 +749,7 @@
       isAdmin = Boolean(data?.session);
       sb.auth.onAuthStateChange((_event, session) => {
         isAdmin = Boolean(session);
-        renderAdminUI();
-        renderRoster();
+        renderAll();
       });
     }
     await loadCloudData();
