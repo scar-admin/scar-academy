@@ -151,6 +151,12 @@
     scrollHint: document.getElementById('scrollHint'),
     scrollProgressFill: document.getElementById('scrollProgressFill'),
     stage: document.getElementById('stage'),
+    hudSearch: document.getElementById('hudSearch'),
+    searchInput: document.getElementById('searchInput'),
+    searchClearBtn: document.getElementById('searchClearBtn'),
+    searchDropdown: document.getElementById('searchDropdown'),
+    adminTotalBadge: document.getElementById('adminTotalBadge'),
+    adminTotalCount: document.getElementById('adminTotalCount'),
     adminBtn: document.getElementById('adminBtn'),
     adminBtnText: document.getElementById('adminBtnText'),
     modeBadge: document.getElementById('modeBadge'),
@@ -474,6 +480,7 @@
     const slot = document.createElement('article');
     slot.className = 'char-slot' + (allowSort ? ' sortable' : '');
     slot.dataset.rank = ch.rank;
+    slot.dataset.charId = ch.id;
     if (allowSort) slot.draggable = true;
 
     const rankMeta = RANKS[ch.rank] || RANKS.RS;
@@ -736,6 +743,10 @@
   function renderAdminUI() {
     els.adminBar.classList.toggle('hidden', !isAdmin);
     els.addSquadBtn.classList.toggle('hidden', !isAdmin);
+    if (els.adminTotalBadge && els.adminTotalCount) {
+      els.adminTotalBadge.classList.toggle('hidden', !isAdmin);
+      els.adminTotalCount.textContent = String(state.characters.length);
+    }
     els.modeBadge.textContent = isAdmin ? '管理员维护模式' : '只读访问模式';
     els.modeBadge.parentElement.classList.toggle('admin-active', isAdmin);
     els.adminBtnText.textContent = isAdmin ? '已登录维护' : '档案维护';
@@ -1439,6 +1450,118 @@
       els.batchModal.classList.add('hidden');
     }
   });
+
+  // ===== 全局角色搜索与跨页签跳转定位 =====
+  function getCharacterTargetTab(ch) {
+    if (isFacultySquad(ch.squadId)) return FACULTY_SQUAD_ID;
+    if (isUnassignedSquad(ch.squadId)) return UNASSIGNED_SQUAD_ID;
+    if (state.squads.some(s => s.id === ch.squadId)) return ch.squadId;
+    return UNASSIGNED_SQUAD_ID;
+  }
+
+  function getCharacterGroupName(ch) {
+    if (isFacultySquad(ch.squadId)) return '教职工';
+    if (isUnassignedSquad(ch.squadId)) return `未分组 · ${ch.grade}`;
+    return state.squads.find(s => s.id === ch.squadId)?.name || '未分组学员';
+  }
+
+  function jumpToCharacter(ch) {
+    if (!ch) return;
+    const targetTab = getCharacterTargetTab(ch);
+    activeSquadId = targetTab;
+    renderAll();
+
+    els.searchDropdown.classList.add('hidden');
+    if (window.innerWidth <= 960 && !sidebarPinned) {
+      setSidebarCollapsed(true);
+    }
+
+    requestAnimationFrame(() => {
+      const card = els.rosterTrack.querySelector(`.char-slot[data-char-id="${CSS.escape(ch.id)}"]`);
+      if (!card) return;
+      card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+      card.classList.remove('search-target');
+      void card.offsetWidth;
+      card.classList.add('search-target');
+      setTimeout(() => card.classList.remove('search-target'), 2800);
+    });
+  }
+
+  let searchMatches = [];
+  let searchActiveIndex = 0;
+
+  function updateSearchDropdown() {
+    const q = (els.searchInput.value || '').trim().toLowerCase();
+    els.searchClearBtn.classList.toggle('hidden', !q);
+    if (!q) {
+      searchMatches = [];
+      els.searchDropdown.classList.add('hidden');
+      return;
+    }
+
+    searchMatches = state.characters.filter(ch =>
+      ch.codename.toLowerCase().includes(q)
+    );
+    searchActiveIndex = 0;
+
+    if (searchMatches.length === 0) {
+      els.searchDropdown.innerHTML = '<div class="search-empty">未找到匹配代号的人员</div>';
+      els.searchDropdown.classList.remove('hidden');
+      return;
+    }
+
+    els.searchDropdown.innerHTML = searchMatches.map((ch, idx) => `
+      <button type="button" class="search-item ${idx === 0 ? 'active' : ''}" data-search-id="${escapeHtml(ch.id)}">
+        <span class="search-item-name">${escapeHtml(ch.codename)} <small style="opacity:0.7;">(${escapeHtml(ch.rank)})</small></span>
+        <span class="search-item-group">${escapeHtml(getCharacterGroupName(ch))}</span>
+      </button>
+    `).join('');
+    els.searchDropdown.classList.remove('hidden');
+  }
+
+  if (els.searchInput) {
+    els.searchInput.addEventListener('input', updateSearchDropdown);
+    els.searchInput.addEventListener('focus', () => {
+      if ((els.searchInput.value || '').trim()) updateSearchDropdown();
+    });
+    els.searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown' && searchMatches.length > 0) {
+        e.preventDefault();
+        searchActiveIndex = (searchActiveIndex + 1) % searchMatches.length;
+        els.searchDropdown.querySelectorAll('.search-item').forEach((el, i) => el.classList.toggle('active', i === searchActiveIndex));
+      } else if (e.key === 'ArrowUp' && searchMatches.length > 0) {
+        e.preventDefault();
+        searchActiveIndex = (searchActiveIndex - 1 + searchMatches.length) % searchMatches.length;
+        els.searchDropdown.querySelectorAll('.search-item').forEach((el, i) => el.classList.toggle('active', i === searchActiveIndex));
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (searchMatches.length > 0) {
+          jumpToCharacter(searchMatches[searchActiveIndex] || searchMatches[0]);
+        }
+      } else if (e.key === 'Escape') {
+        els.searchDropdown.classList.add('hidden');
+      }
+    });
+
+    els.searchDropdown.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-search-id]');
+      if (!btn) return;
+      const target = state.characters.find(c => c.id === btn.dataset.searchId);
+      if (target) jumpToCharacter(target);
+    });
+
+    els.searchClearBtn.addEventListener('click', () => {
+      els.searchInput.value = '';
+      updateSearchDropdown();
+      els.searchInput.focus();
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!els.hudSearch.contains(e.target)) {
+        els.searchDropdown.classList.add('hidden');
+      }
+    });
+  }
 
   els.exportBtn.addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
