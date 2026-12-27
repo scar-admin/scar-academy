@@ -467,7 +467,7 @@
     const facultyCount = state.characters.filter(c => c.squadId === FACULTY_SQUAD_ID).length;
     const unassignedCount = state.characters.filter(c => c.squadId === UNASSIGNED_SQUAD_ID).length;
 
-    els.squadList.appendChild(createFixedNavBtn(ALL_SQUAD_ID, '全体人员', state.characters.length));
+    els.squadList.appendChild(createFixedNavBtn(ALL_SQUAD_ID, '全体成员', state.characters.length));
     els.squadList.appendChild(createFixedNavBtn(FACULTY_SQUAD_ID, '教职工', facultyCount));
     els.squadList.appendChild(createFixedNavBtn(UNASSIGNED_SQUAD_ID, '暂无小队', unassignedCount));
 
@@ -562,7 +562,7 @@
       el.classList.toggle('hidden', !showHighRanks);
     });
     if (activeSquadId === ALL_SQUAD_ID) {
-      els.squadBannerTitle.textContent = '全体人员';
+      els.squadBannerTitle.textContent = '全体成员';
       return;
     }
     if (activeSquadId === FACULTY_SQUAD_ID) {
