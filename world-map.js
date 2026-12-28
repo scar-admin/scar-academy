@@ -279,7 +279,8 @@
     }
     const tags = fac ? fac.tags : node.tags;
     if (tags && tags.length) {
-      html += `<div class="drawer-section"><div class="drawer-label">关键特征</div><div class="drawer-chips">${tags.map(t => `<span class="drawer-chip">${t}</span>`).join('')}</div></div>`;
+      const chips = tags.map(t => `<span class="drawer-chip${t === '红色通缉' ? ' wanted' : ''}">${t}</span>`);
+      html += `<div class="drawer-section"><div class="drawer-label">关键特征</div><div class="drawer-chips">${chips.join('')}</div></div>`;
     }
     if (node.note) {
       html += `<div class="drawer-section"><div class="drawer-note">${node.note}</div></div>`;

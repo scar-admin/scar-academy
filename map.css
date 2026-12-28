@@ -464,6 +464,12 @@ html, body {
   border: 1px solid rgba(148, 163, 184, 0.3);
   color: #e2e8f0;
 }
+.drawer-chip.wanted {
+  color: #ff7070;
+  border-color: #ef4444;
+  background: rgba(185, 28, 28, 0.2);
+  font-weight: 700;
+}
 .drawer-note {
   padding: 10px 12px;
   background: rgba(251, 191, 36, 0.08);

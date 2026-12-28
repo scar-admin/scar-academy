@@ -206,7 +206,7 @@ window.SCAR_WORLD_NODES = [
   // === 五大特殊 / 危险组织活动区 ===
   {
     id: 'org-savior',
-    name: '救世会（红色通缉）',
+    name: '救世会',
     en: 'SAVIOR SOCIETY // RED NOTICE',
     cat: 'org',
     catLabel: '特殊组织',
@@ -220,7 +220,7 @@ window.SCAR_WORLD_NODES = [
       '抱有极端民族主义思想，对日本、北美及韩国抱有极强恶意；极其擅长藏匿，总部至今成谜。'
     ],
     note: '官方定性：严重反人类犯罪组织，一经确认身份允许当场击毙。',
-    tags: ['东亚联盟头号敌人', '孢子实验', '极端进化论', '总部不明']
+    tags: ['红色通缉', '东亚联盟头号敌人', '孢子实验', '极端进化论', '总部不明']
   },
   {
     id: 'org-bliss',
