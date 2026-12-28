@@ -165,7 +165,6 @@
   let hasDocRegistryTable = true;
   let autoPresetSyncedOnce = false;
   let activeRankFilter = '';
-  let docDarkFilter = false;
   const LOCAL_DOC_REGISTRY_KEY = 'scar_doc_registry_cache_v1';
   const DEMO_DOC_URL = 'https://docs.qq.com/doc/DZER0VFJVekxBWHdq?nlc=1';
   const DEMO_DOC_LABEL = '芙兰朵·艾莉薇安（控光的幻术师）';
@@ -1169,7 +1168,7 @@
     const realNameHtml = ch.realName
       ? `<div><strong>姓　　名：</strong>${escapeHtml(ch.realName)}</div>`
       : '';
-    const academyRowsHtml = isFaculty
+    const academyRowsHtml = (isFaculty || !ch.minorAcademy)
       ? `<div><strong>所属学院：</strong>${escapeHtml(majorFull)}</div>`
       : `
             <div><strong>主修学院：</strong>${escapeHtml(majorFull)}</div>
@@ -1187,15 +1186,12 @@
 
     const docToolsHtml = activeDocUrl
       ? `
-        <button type="button" class="doc-tool-btn ${docDarkFilter ? 'active' : ''}" id="toggleDocFilterBtn" title="将白底黑字文档反色融合为深色科技风（若文档内含彩图可切回原色）">
-          ${docDarkFilter ? '深色融合：开' : '深色融合：关'}
-        </button>
         <a class="doc-tool-btn" href="${escapeHtml(activeDocUrl)}" target="_blank" rel="noopener noreferrer">新窗口打开 ↗</a>
       `
       : '';
 
     const docContentHtml = activeDocUrl
-      ? `<iframe class="doc-iframe ${docDarkFilter ? 'dark-filter' : ''}" id="detailDocIframe" src="${escapeHtml(activeDocUrl)}" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`
+      ? `<iframe class="doc-iframe" id="detailDocIframe" src="${escapeHtml(activeDocUrl)}" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>`
       : `
         <div class="doc-empty-state">
           <div class="doc-empty-title">该成员的档案未公开</div>
@@ -1240,17 +1236,6 @@
         </div>
       </div>
     `;
-
-    const filterBtn = document.getElementById('toggleDocFilterBtn');
-    if (filterBtn) {
-      filterBtn.addEventListener('click', () => {
-        docDarkFilter = !docDarkFilter;
-        const iframe = document.getElementById('detailDocIframe');
-        if (iframe) iframe.classList.toggle('dark-filter', docDarkFilter);
-        filterBtn.classList.toggle('active', docDarkFilter);
-        filterBtn.textContent = docDarkFilter ? '深色融合：开' : '深色融合：关';
-      });
-    }
 
     const quickEditBtn = document.getElementById('detailQuickEditBtn');
     if (quickEditBtn) {

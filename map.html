@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>斯卡尔学院地图 // SCAR ACADEMY MAP</title>
+  <style>html,body{background:#050810;}</style>
+  <link rel="stylesheet" href="map.css" />
+</head>
+<body>
+  <!-- 顶部 HUD 导航栏 -->
+  <header class="map-hud">
+    <div class="hud-brand">
+      <a href="index.html" class="brand-link" title="返回斯卡尔学院电子信息系统首页">
+        <div class="brand-emblem">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="18,2 33,10 33,26 18,34 3,26 3,10" stroke="currentColor" stroke-width="1.8" fill="rgba(0,229,255,0.08)"/>
+            <polygon points="18,8 27,13 27,23 18,28 9,23 9,13" stroke="currentColor" stroke-width="1.2" fill="none" opacity="0.7"/>
+            <circle cx="18" cy="18" r="3.2" fill="currentColor"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-sub">SCAR ACADEMY // 3D HOLOGRAPHIC CAMPUS MAP</div>
+          <h1 class="brand-title">斯卡尔学院地图</h1>
+        </div>
+      </a>
+    </div>
+
+    <div class="hud-actions">
+      <a href="index.html" class="hud-btn" title="返回系统首页">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 10.5L12 3l9 7.5" />
+          <path d="M5 9.5V20h14V9.5" />
+        </svg>
+        <span>首页</span>
+      </a>
+      <a href="archive.html" class="hud-btn hud-btn-cyan" title="前往学员档案">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="4" y="4" width="16" height="16" rx="2" />
+          <circle cx="12" cy="10" r="2.8" />
+          <path d="M7.5 18c1-2.5 2.6-3.5 4.5-3.5s3.5 1 4.5 3.5" />
+        </svg>
+        <span>学员档案</span>
+      </a>
+    </div>
+  </header>
+
+  <!-- 3D 场景主画布与 2D 投影标签层 -->
+  <main class="map-viewport" id="mapViewport">
+    <div id="canvasWrap" class="canvas-wrap"></div>
+    <div id="labelsLayer" class="labels-layer"></div>
+    <div id="loadingMask" class="loading-mask">
+      <div class="loading-spinner"></div>
+      <div class="loading-text">正在构建斯卡尔大学城 3D 全息沙盘...</div>
+      <div class="loading-sub" id="loadingSub">加载 Three.js 渲染核心</div>
+    </div>
+  </main>
+
+  <!-- 左侧：区域筛选与地标导航 -->
+  <aside class="map-sidebar" id="mapSidebar">
+    <div class="sidebar-head">
+      <div>
+        <div class="panel-en">SECTOR NAVIGATOR</div>
+        <h2 class="panel-title">校园区域与地标</h2>
+      </div>
+      <button type="button" class="icon-btn" id="toggleSidebarBtn" title="收起/展开目录">◂</button>
+    </div>
+
+    <div class="filter-tabs" id="filterTabs">
+      <button type="button" class="filter-tab active" data-cat="all">全部</button>
+      <button type="button" class="filter-tab" data-cat="academy">六大学院</button>
+      <button type="button" class="filter-tab" data-cat="landmark">核心地标</button>
+      <button type="button" class="filter-tab" data-cat="living">生活交通</button>
+    </div>
+
+    <div class="landmark-list" id="landmarkList"></div>
+  </aside>
+
+  <!-- 左侧收起后的悬浮展开按钮 -->
+  <button type="button" class="sidebar-open-btn hidden" id="openSidebarBtn" title="展开地标目录">
+    <span>地标目录</span> ▸
+  </button>
+
+  <!-- 右侧：选中地标的战术详情抽屉 -->
+  <aside class="detail-drawer hidden" id="detailDrawer">
+    <button type="button" class="drawer-close" id="closeDrawerBtn" title="关闭详情">×</button>
+    <div class="drawer-head">
+      <span class="drawer-cat" id="drawerCat">SECTOR</span>
+      <span class="drawer-dir" id="drawerDir">方位</span>
+    </div>
+    <h2 class="drawer-title" id="drawerTitle">地标名称</h2>
+    <div class="drawer-en" id="drawerEn">LANDMARK</div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </aside>
+
+  <!-- 底部视角与图层控制栏 -->
+  <footer class="map-controls">
+    <div class="ctrl-group">
+      <button type="button" class="ctrl-btn" id="resetCamBtn" title="恢复全景俯瞰视角">全景复位</button>
+      <button type="button" class="ctrl-btn" id="autoRotateBtn" title="开启/关闭自动环绕旋转">自动旋转: 关</button>
+      <button type="button" class="ctrl-btn" id="xrayBtn" title="透视地面查看地下20层异化事物收容管理所">地下透视: 关</button>
+      <button type="button" class="ctrl-btn active" id="labelsToggleBtn" title="显示/隐藏地标悬浮标签">地标标签: 开</button>
+      <button type="button" class="ctrl-btn active" id="shuttleToggleBtn" title="显示/隐藏离地5m电能飞梭轨道">电能飞梭: 开</button>
+    </div>
+    <div class="ctrl-hint">左键拖拽旋转 · 滚轮缩放 · 右键平移 · 点击建筑查看 · 点击空白处全景复位</div>
+  </footer>
+
+  <!-- 指北针指示器 -->
+  <div class="compass-widget" id="compassWidget" title="点击朝北对齐">
+    <div class="compass-ring" id="compassRing">
+      <span class="compass-n">N</span>
+      <div class="compass-needle"></div>
+    </div>
+  </div>
+
+  <script src="map-data.js"></script>
+  <script>
+    (function () {
+      var threeCdns = [
+        'https://unpkg.com/three@0.147.0/build/three.min.js',
+        'https://fastly.jsdelivr.net/npm/three@0.147.0/build/three.min.js',
+        'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js'
+      ];
+      var orbitCdns = [
+        'https://unpkg.com/three@0.147.0/examples/js/controls/OrbitControls.js',
+        'https://fastly.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js',
+        'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js'
+      ];
+      function loadSequential(urls, checkFn, onOk, onFail, idx) {
+        idx = idx || 0;
+        if (checkFn()) { onOk(); return; }
+        if (idx >= urls.length) { onFail(); return; }
+        var s = document.createElement('script');
+        var done = false;
+        var timer = setTimeout(function () {
+          if (done) return; done = true;
+          loadSequential(urls, checkFn, onOk, onFail, idx + 1);
+        }, 4500);
+        s.src = urls[idx];
+        s.onload = function () {
+          if (done) return; done = true; clearTimeout(timer);
+          if (checkFn()) onOk();
+          else loadSequential(urls, checkFn, onOk, onFail, idx + 1);
+        };
+        s.onerror = function () {
+          if (done) return; done = true; clearTimeout(timer);
+          loadSequential(urls, checkFn, onOk, onFail, idx + 1);
+        };
+        document.head.appendChild(s);
+      }
+      function showError(msg) {
+        var sub = document.getElementById('loadingSub');
+        if (sub) sub.textContent = msg;
+      }
+      loadSequential(threeCdns, function () { return !!window.THREE; }, function () {
+        var sub = document.getElementById('loadingSub');
+        if (sub) sub.textContent = '加载轨道视角控制器...';
+        loadSequential(orbitCdns, function () { return !!(window.THREE && window.THREE.OrbitControls); }, function () {
+          var app = document.createElement('script');
+          app.src = 'map.js';
+          document.body.appendChild(app);
+        }, function () {
+          showError('OrbitControls 加载失败，请检查网络连接后刷新页面');
+        });
+      }, function () {
+        showError('Three.js 渲染库加载失败，请检查网络连接后刷新页面');
+      });
+    })();
+  </script>
+</body>
+</html>
