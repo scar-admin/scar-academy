@@ -549,6 +549,50 @@ body:has(#recordReader[open]) { overflow:hidden; }
   background: rgba(0, 229, 255, 0.16);
 }
 
+.story-filter {
+  position:absolute; z-index:5; top:92px; left:0;
+  display:grid; justify-items:start; gap:9px;
+}
+.story-filter button {
+  --tag:#54e4ff;
+  display:flex; align-items:center; gap:12px;
+  width:174px; min-height:58px; padding:8px 22px;
+  clip-path:polygon(0 0,100% 0,calc(100% - 15px) 100%,0 100%);
+  border:none; border-left:4px solid var(--tag);
+  background:linear-gradient(105deg,color-mix(in srgb,var(--tag) 17%,#07101e),#0b1627 80%);
+  color:var(--tag); box-shadow:inset 0 -1px color-mix(in srgb,var(--tag) 45%,transparent);
+  font:700 16px 'Microsoft YaHei',sans-serif; letter-spacing:3px; text-align:left;
+}
+.story-filter [data-category=campus] { --tag:#ffc368; }
+.story-filter svg { width:25px; height:25px; flex:none; }
+.story-filter small { display:block; margin-top:3px; font:10px Consolas,monospace; letter-spacing:1.6px; opacity:.78; }
+.story-filter button[aria-pressed=true] {
+  width:204px; color:#051525; border-color:#ffffffad;
+  background:linear-gradient(110deg,color-mix(in srgb,var(--tag) 65%,white),var(--tag));
+}
+.story-filter button[aria-pressed=true]::after {
+  content:''; width:14px; height:26px; transform:skew(-15deg); margin-left:auto;
+  background:repeating-linear-gradient(90deg,currentColor 0 3px,transparent 3px 6px); opacity:.38;
+}
+.story-filter button:hover { filter:brightness(1.17); }
+.story-filter button:focus-visible { outline:2px solid currentColor; outline-offset:-5px; }
+@media(prefers-reduced-motion:no-preference) {
+  .story-filter button { transition:width .24s ease,filter .2s; }
+}
+body[data-category=campus] #timeline { justify-content:center; }
+body[data-category=campus] #timeline button { max-width:112px; }
+@media(max-width:1060px),(max-height:650px) {
+  .story-filter { top:76px; gap:5px; }
+  .story-filter button { width:128px; min-height:42px; padding:6px 10px; gap:7px; font-size:13px; letter-spacing:1px; }
+  .story-filter button[aria-pressed=true] { width:148px; }
+  .story-filter svg { width:19px; height:19px; }
+  .story-filter small { display:none; }
+}
+@media(max-width:1000px),(max-height:530px) {
+  .story-filter { position:relative; top:auto; align-self:flex-start; margin-top:10px; }
+  main { padding-top:12px; }
+}
+
   </style>
 </head>
 <body>
@@ -596,6 +640,21 @@ body:has(#recordReader[open]) { overflow:hidden; }
       </a>
     </div>
   </header>
+  <div class="story-filter" role="group" aria-label="大事记分类">
+    <button type="button" data-category="main" aria-pressed="true">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+        <path d="M12 2 21 6v6q-1 6-9 10-8-4-9-10V6Z"/>
+        <path fill="currentColor" stroke="none" d="m12 5 2 5 5 2-5 1-2 5-2-5-5-1 5-2Z"/>
+      </svg>
+      <span>正式行动<small aria-hidden="true">OPERATIONS</small></span>
+    </button>
+    <button type="button" data-category="campus" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+        <path d="M8 5H4v17h16V5h-4M8 3h8v4H8ZM8 11h8M8 15h6"/>
+      </svg>
+      <span>校园委托<small aria-hidden="true">COMMISSIONS</small></span>
+    </button>
+  </div>
   <main>
     <section id="deck" aria-label="主线故事" aria-roledescription="轮播图"></section>
     <nav aria-label="章节导航">
@@ -692,11 +751,25 @@ window.SCAR_STORIES = [
         "alt":  "云层裂开，夕阳下的海边废墟与猩红勾玉"
     }
 ];
+window.SCAR_COMMISSIONS = [
+  {
+    id: 'C01', title: '寻兽启事', recordId: 'DZFZpbGpPRXdrV2pr',
+    location: '研究与开发学区 · 南部集合', color: '#ffca83',
+    summary: '从研究室到楼梯间，再到出口，三道门竟然一道也没锁，偏偏监控还没电了。四名学员接下委托，帮研究院的助教寻找出逃的实验动物。谁知一场寻兽行动最后竟成了舞台表演。小熊把「舞」悟成了「武」，一声暴喝震散白雾，撑破了心爱的红马褂。等助教赶到，它正委屈地捡着碎布。任务是完成了，可谁能解释一下，为什么这头熊叫「雪豹」？',
+    alt: '夜幕下的临时舞台，聚光灯照着几片红马褂的碎布，熊掌印从雾中延伸而来。'
+  },
+  {
+    id: 'C02', title: '来研究院', recordId: 'DZE9VQXpOSkhCdGph',
+    location: '研究与开发学区 · 异化事物收容管理所', color: '#8bdedc',
+    summary: '受仍在中心医院休养的老师所托，研究院的两名助教邀请学员前往异化事物收容管理所，听取样本研究报告。从槲寄生镇带回的资料确实与光之以太有关，研究员却始终无法解读其中的内容。更让人忧心的是，即使有朝一日读懂了这些资料，也未必能唤醒陷入沉睡的阿加佩。',
+    alt: '异化物陈列在两侧的玻璃展柜里。蓝色维生舱中，阿加佩蜷身沉睡，手臂上的裂纹泛着微光。'
+  }
+];
   </script>
   <script>
-// 八幅宽幅剪影版画。固定种子，翻页返回时保持每一粒光尘的位置。
+// 宽幅剪影版画。固定种子，翻页返回时保持每一粒光尘的位置。
 window.storyArt = function (id) {
-  let seed = Number(id);
+  let seed = Number(id.replace(/^C/, '10'));
   const rand = n => (seed = seed * 16807 % 2147483647) / 2147483647 * n;
   const repeat = (n, draw) => Array.from({length:n}, (_, i) => draw(i)).join('');
   const dark = '#081322', light = '#ffefd0';
@@ -719,6 +792,107 @@ window.storyArt = function (id) {
   const ridges = () => repeat(4,j => path('M-10 500'+repeat(65,i=>`L${i*20} ${210+j*49+Math.sin(i*.22+j)*43-rand(22)}`)+'V500Z',['#44618155','#28456966','#15365099','#0c2738'][j]));
   const cracks = (x,y) => repeat(10,i=>group(`translate(${x} ${y}) rotate(${36*i+rand(24)})`,line(`M0 0l12 29 -19 35 12 16 -10 ${rand(250)}M-7 64l-44 31 -4 22`,'#d4ffffaa',1.6)));
   const scenes = {
+    'C01': () => {
+      const lamp = group('translate(390 60) rotate(-24)',
+        path('M-26 14L-142 466H142L26 14Z','#ffe5a137')+
+        path('M-18 -74H18L26 18H-26Z',dark)+glow(line('M-24 18h48','#fff6c1',8)));
+      const paw = (x,y,k) => group(`translate(${x} ${y}) rotate(-25) scale(${k})`,
+        path('M-22 8Q-14 -14 0 -6Q20 -9 24 10Q23 21 0 20T-22 8','#2b1933')+
+        repeat(5,i=>dot(i*11-21, -14+Math.pow(i-2,2)*1.8,5,'#2b1933')));
+      return city(330,'#343352')+path('M0 320H1200V500H0Z','#88494b')+
+        repeat(19,i=>line(`M${i*70} 320L${i*135-580} 500`,'#44263b',2))+
+        repeat(6,i=>line(`M0 ${328+i*i*7}h1200`,'#ffca833d',2))+
+        repeat(14,()=>`<ellipse cx="${rand(1200)}" cy="${250+rand(80)}" rx="185" ry="32" fill="#fff7e92b" filter="url(#blur-C01)"/>`)+
+        lamp+group('translate(1200 0) scale(-1 1)',lamp)+
+        `<ellipse cx="600" cy="392" rx="266" ry="55" fill="#ffe7ae66"/>`+
+        line('M0 10Q600 195 1200 10',dark,5)+repeat(23,i=>glow(dot(i*54,16+370*(i*54/1200)*(1-i*54/1200),5,light)))+
+        paw(708,331,.54)+paw(654,358,.74)+paw(594,401,1)+paw(483,447,1.36)+
+        repeat(13,i=>group(`translate(${420+rand(350)} ${130+rand(170)}) rotate(${rand(360)}) scale(${.35+rand(.8)})`,path('M-21 -12L2 -4L27 -12L18 2L24 7L-7 16L-18 8L-13 3Z','#ce2947','#ff8058',2)+line('M-17 -6Q3 6 19 -4','#ffce7a',3)))+
+        path('M660 414L694 385L760 401L739 412L786 429L692 441Z','#bd1837','#ff935b',3)+line('M683 411l26 18 46 -4','#ffd271',4)+
+        repeat(2,i=>group(i?'translate(1200 0) scale(-1 1)':'translate(0 0)',path('M0 0H351Q302 191 146 290L233 500H0Z','#461a37')+line('M141 294l-147 -48','#d4954c',16)+line('M254 0Q186 188 87 260M134 0Q113 155 48 202','#822744',30)));
+    },
+    'C02': () => {
+      // 收容展柜与维生舱为不同展区的意象拼合。
+      const ellipse = (x,y,rx,ry,c,stroke='none',w=1) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${c}" stroke="${stroke}" stroke-width="${w}"/>`;
+      const defs = `<defs>
+        <radialGradient id="lab-light"><stop stop-color="#39709c"/><stop offset="1" stop-color="#050d21"/></radialGradient>
+        <linearGradient id="life-fluid"><stop stop-color="#061b45"/><stop offset=".18" stop-color="#155188"/><stop offset=".48" stop-color="#48a9c9"/><stop offset=".88" stop-color="#105085"/><stop offset="1" stop-color="#061b41"/></linearGradient>
+        <linearGradient id="lab-mist" x2="0" y2="1"><stop stop-color="#a7ffff" stop-opacity=".55"/><stop offset=".44" stop-color="#86e6ff" stop-opacity=".05"/><stop offset="1" stop-color="#03355e" stop-opacity=".8"/></linearGradient>
+        <filter id="lab-frost"><feGaussianBlur stdDeviation="3.2"/></filter>
+        <linearGradient id="lab-metal" x2="0" y2="1"><stop stop-color="#4b7491"/><stop offset=".24" stop-color="#1b344d"/><stop offset="1" stop-color="#060e21"/></linearGradient>
+      </defs>`;
+      const cable = d => line(d,'#040d1d',18)+line(d,'#24567c',9)+line(d,'#6eeeff',2);
+      const bubbles = repeat(90,()=>{
+        const x=489+rand(219), y=69+rand(320), r=rand(3)+.5;
+        return ellipse(x,y,r,r,'#b5faff18','#d4ffff66')+dot(x-r*.42,y-r*.44,r*.35,'#f4ffffaa');
+      });
+      // 蜷身沉睡的淡影，发丝与衣摆随水流散开，裂纹只留在露出的手臂上。
+      const sleeping = `<g filter="url(#lab-frost)" opacity=".86">`+
+        repeat(13,i=>line(`M576 150 Q${507+rand(70)} ${184+i*5} ${537+rand(35)} 251 T${492+rand(90)} ${296+rand(76)}`,'#d0e9e9a0',3+rand(7)))+
+        path('M569 172Q529 184 541 246Q546 265 574 278L553 318Q608 298 667 340L658 277Q699 254 665 203Q650 184 628 215L604 230L599 187Z','#bfdee9')+
+        path('M552 209Q535 276 595 282Q631 294 654 264L668 323L625 297L559 308L589 278Q526 266 552 209','#699fc1')+
+        path('M566 173Q548 146 563 125Q594 94 625 130Q646 167 608 198Q579 195 566 173','#f2f7ed')+
+        path('M615 123Q577 90 550 139Q536 165 509 178Q550 181 561 164Q545 216 523 227Q572 213 584 156Q596 188 628 188Q607 169 615 123','#daebdc')+
+        line('M578 199Q595 240 615 245L668 220M656 231Q666 274 626 316L643 331','#ebf6f5',14)+'</g>'+
+        line('M588 221l10 4 -3 7 11 2 2 8 11 -3 7 3 5 -6 13 -2M596 231l-5 3M615 240l1 8','#f3ffffbb',1.6);
+      const tank = path('M472 58H728V401H472Z','url(#life-fluid)','#63b9e3',3)+
+        ellipse(600,400,128,18,'#0a3763','#309ec2',3)+
+        path('M516 60L489 374H682L638 60Z','#a5ffff19')+sleeping+
+        path('M474 59H726V390Q600 425 474 390Z','url(#lab-mist)')+bubbles+
+        repeat(27,i=>line(`M706 ${90+11*i}h${i%5?-6:-16}`,'#a9effeb0',1.4))+
+        path('M489 70H504V394H489Z M511 71H515V397H511Z M679 74H689V389H679Z','#b8ffff30')+
+        repeat(2,i=>group(`translate(600 ${i?398:26})`,
+          path('M-143 0Q0 24 143 0V41Q0 75 -143 41Z','url(#lab-metal)','#456786',2)+
+          ellipse(0,0,143,16,'#142a41','#528fac',2)+glow(line('M-129 24Q0 50 129 24','#79faff',4))+
+          repeat(8,k=>path(`M${k*36-130} 12h6v30h-6Z`,'#0a1a33'))))+
+        path('M501 419H576V453H501Z','#051628','#6c9bb5',2)+line('M506 437h13l5 -4 6 6 5 -17 4 22 6 -7h24','#89ffce',2);
+      const spinner = repeat(3,i=>group(`rotate(${i*120})`,path('M-16 0L-24 -45Q0 -97 24 -45L16 0Z','#edac59','#ffde80',2)+
+        dot(0,-47,17,'#16243c')+ellipse(0,-47,12,12,'none','#ffd89c',4)))+dot(0,0,21,'#ffd380')+dot(0,0,13,'#472f37')+
+        repeat(3,i=>line(`M${i*48-48} -87v174`,'#b1e0eb66',3));
+      const wing = path('M0 0Q54 22 98 -53Q111 -17 63 3L85 -2Q76 21 35 21L57 24Q27 40 0 16Z','#e5f7ff','#ffd589',2)+
+        repeat(4,i=>line(`M8 9Q${55+i*9} ${20-i*4} ${72+i*5} ${-14-i*7}`,'#9eafd2',1.6));
+      const staff = group('translate(0 -39) rotate(12)',line('M0 0V137','#f6b95d',8)+wing+group('scale(-1 1)',wing)+
+        ellipse(0,-28,33,33,'none','#ffcb6e',6)+glow(path('M0 -56L14 -26L0 8L-14 -26Z','#fff3bf'))+dot(0,7,12,'#ee9456'));
+      const water = path('M-25 -72H25V-25L67 62Q70 80 52 80H-52Q-70 80 -67 62L-25 -25Z','#335a8a','#b2e9ff',4)+
+        path('M-32 -4Q-9 7 33 -4L61 61Q64 75 52 75H-52Q-64 75 -61 61Z','#05091a','#6f9cb8',2)+
+        line('M-32 -71H32','#cceaff',8)+repeat(4,i=>dot(13*Math.sin(i*4),-89-i*13,7-i,'#121833'))+line('M-38 19L-55 59','#b6dfff',3);
+      const book = group('rotate(-14)',path('M-66 -72H57L69 -63V83H-66Z','#492439','#ec9469',4)+
+        path('M-50 -71H60L65 -64H-51Z','#ffe0bc')+line('M-48 -62V81M-34 -49H54V67H-34Z','#e8a372',3)+
+        path('M-25 7Q9 -30 46 7Q12 42 -25 7','#e4b377')+dot(9,7,13,'#260f30')+dot(11,4,4,'#ff8247'));
+      const hourglass = path('M-56 -74Q-52 -25 0 0Q-52 26 -56 74H56Q52 26 0 0Q52 -25 56 -74Z','#205477','#9bdeff',3)+
+        path('M-40 -50H40L0 0ZM-45 65L0 36L45 65Z','#fbb663')+line('M-67 -77H67M-67 77H67','#eaca92',9)+
+        repeat(16,()=>dot(rand(10)-5,rand(42),1.6,'#ffeabe'));
+      const candy = group('rotate(-23)',path('M-24 0L-65 -34L-76 -10L-66 3L-76 30Z M24 0L68 -35L78 -12L69 8L75 30Z','#8495ac','#e9f5ff',2)+
+        dot(0,0,35,'#95a1b4')+repeat(5,i=>group(`rotate(${i*72})`,path('M0 0Q30 0 30 -17Q22 -29 10 -33Q23 -12 0 0','#e6f3fc')))+ellipse(-10,-16,12,5,'#fff9'));
+      const sword = group('rotate(29)',path('M-10 75V-90L0 -117L10 -90V-24L4 -16L10 -14V75Z','#a55c2f','#ffcb84',2)+
+        path('M0 -109L6 -87V53H0Z','#eaa060')+path('M-33 57H33V68H7V114H-7V68H-33Z','#583547','#ffcb84',2)+
+        repeat(5,i=>line(`M-7 ${75+7*i}l14 4`,'#cf9363',3))+line('M-10 -62l9 7 -5 13M10 18L0 28L-3 44','#553126',3))+
+        repeat(5,i=>line(`M-86 ${75-i*20}Q57 ${94-i*19} 83 ${-54-i*10}`,'#a7f6ff91',1.8));
+      const stone = repeat(6,i=>group(`rotate(${i*60})`,path('M0 -69L36 -21L0 0L-36 -21Z',i%2?'#aa73e5':'#e2adff','#ffe0ff',1)))+
+        path('M0 -37L32 -18V18L0 37L-32 18V-18Z','#834dbb')+glow(dot(0,0,12,'#fff2fb'));
+      function exhibit(x,y,scale,object,tone,label) {
+        return group(`translate(${x} ${y}) scale(${scale})`,
+          path('M-111 -131H111V117H-111Z','#081a30','#40728c',3)+
+          path('M-107 -124L-76 -98H76L107 -124Z M-107 112L-79 89H79L107 112Z','#26405e')+
+          path('M-61 -113L-102 103H102L61 -113Z',tone+'20')+glow(line('M-61 -113H61',tone,5))+
+          ellipse(0,96,79,12,'#051426',tone,2)+object+
+          path('M-99 -124H-66L-102 51Z M72 113L107 -82V113Z','#b8efff17')+
+          path('M-113 117H113V150H-113Z','url(#lab-metal)','#487392',2)+
+          `<text x="-91" y="140" fill="${tone}" font-family="monospace" font-size="18" letter-spacing="3">${label}</text>`+
+          repeat(4,i=>dot(48+i*12,134,3,i===3?tone:'#497084')));
+      }
+      return defs+path('M0 0H1200V500H0Z','url(#lab-light)')+
+        repeat(18,i=>line(`M${i*73} 0V443`,'#091629',8))+
+        path('M0 429H1200V500H0Z','#07172b')+repeat(15,i=>line(`M${i*90} 429L${i*153-450} 502`,'#28506b',2))+
+        ellipse(600,452,184,26,'#3ceafa36')+
+        repeat(2,i=>group(i?'translate(1200 0) scale(-1 1)':'translate(0 0)',
+          cable('M236 -20Q254 43 392 21T521 53')+cable('M453 -10C406 188 496 298 424 358Q408 424 485 423')+
+          cable('M540 430Q480 475 374 458T260 515')+cable('M83 476Q431 420 479 496')))+
+        exhibit(129,154,1.04,staff,'#ffbe71','◇')+exhibit(341,130,.78,spinner,'#ffd782','EA-2015')+
+        exhibit(341,352,.78,candy,'#86f4ef','◇')+exhibit(862,198,1.04,sword,'#81eaff','III')+
+        exhibit(1096,140,.9,book,'#ff926b','◇')+exhibit(1088,394,.86,water,'#9ed7ff','◇')+
+        exhibit(132,412,.73,hourglass,'#e1a0ff','◇')+tank+exhibit(907,416,.68,stone,'#df99ff','II');
+    },
     '01': () => ridges()+trees(1200)+path('M0 355H1200V520H0Z',dark)+path('M574 346H626L1070 520H87Z','#364859')+
       path('M580 346L180 520H220ZM620 346L980 520H1020ZM600 353L574 520H602Z','#ffdf8d')+
       glow(path('M665 -20L590 100L607 112L525 206L579 197L546 308L635 167L596 169L666 92L638 88Z','#210f39','#98ffff',4))+
@@ -791,7 +965,7 @@ window.storyArt = function (id) {
     '08': () => dot(610,244,109,'#fff1ac')+repeat(26,i=>path(`M${i%2?1200:0} ${rand(170)}l${(i%2?-1:1)*(280+rand(350))} ${rand(100)}H${i%2?1200:0}Z`,'#281d3b88'))+path('M0 294H1200V500H0Z','#ae5154')+repeat(85,()=>line(`M${435+rand(240)} ${299+rand(150)}h${rand(104)}`,'#ffd48e88',3))+
       group('translate(0 0) scale(.39 1)',city(358,'#331e32'))+group('translate(767 0) scale(.4 1)',city(360,'#331e32'))+path('M0 313L342 386L450 367L577 417L778 381L1200 326V510H0Z',dark)+group('translate(605 268) rotate(24)',glow(path('M0 -50C-99 -50 -100 89 13 108Q-40 58 17 35C74 14 55 -50 0 -50Z','#dc1938','#ffb17a',4))+dot(0,-10,14,dark))
   };
-  const sky = { '01':['#145073','#c9fff0'], '02':['#0c2551','#80ddff'], '03':['#101431','#c77552'], '04':['#1b172a','#945fc2'], '05':['#281f33','#ffb483'], '06':['#163354','#a1ffee'], '07':['#8d4936','#ffe9a2'], '08':['#251735','#ff915c'] }[id];
+  const sky = { C01:['#242240','#f88b62'], C02:['#071523','#356565'], '01':['#145073','#c9fff0'], '02':['#0c2551','#80ddff'], '03':['#101431','#c77552'], '04':['#1b172a','#945fc2'], '05':['#281f33','#ffb483'], '06':['#163354','#a1ffee'], '07':['#8d4936','#ffe9a2'], '08':['#251735','#ff915c'] }[id];
   return `<svg viewBox="0 0 1200 500" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="sky-${id}" x2="0" y2="1"><stop stop-color="${sky[0]}"/><stop offset=".68" stop-color="${sky[1]}"/></linearGradient>
@@ -810,8 +984,12 @@ window.storyArt = function (id) {
   </script>
   <script>
 (() => {
-  const stories = window.SCAR_STORIES;
-  const count = stories.length;
+  const groups = {main:window.SCAR_STORIES, campus:window.SCAR_COMMISSIONS};
+  const last = {main:0, campus:0};
+  const filters = document.querySelectorAll('[data-category]');
+  const openRecord = document.getElementById('openRecord');
+  let category, stories, count, cards, buttons;
+
   const byId = id => document.getElementById(id);
   const deck = byId('deck');
   const wrap = i => (i + count) % count;
@@ -834,12 +1012,12 @@ window.storyArt = function (id) {
   reader.onclick = e => { if (e.target === reader) reader.close(); };
   reader.onclose = () => { if (!reader.open) pane.replaceChildren(); };
 
-  const cards = stories.map(story => {
+  function createCard(story) {
     const card = document.createElement('article');
     card.style.setProperty('--tone', story.color);
     card.innerHTML = `<div class="scene" role="img"></div>
       <div class="brief">
-        <div class="meta">FILE ${story.id}<span></span><b>◆ 已完结</b></div>
+        <div class="meta">${category === 'campus' ? 'TASK' : 'FILE'} ${story.id}<span></span><b>◆ 已完结</b></div>
         <h2></h2><p></p>
       </div>`;
     card.querySelector('.scene').setAttribute('aria-label', story.alt);
@@ -848,8 +1026,8 @@ window.storyArt = function (id) {
     card.querySelector('p').textContent = story.summary;
     deck.append(card);
     return card;
-  });
-  const buttons = stories.map(({title,id}, i) => {
+  }
+  function createButton({title,id}, i) {
     const button = document.createElement('button');
     button.textContent = id;
     button.title = title;
@@ -857,12 +1035,29 @@ window.storyArt = function (id) {
     button.onclick = () => show(i);
     byId('timeline').append(button);
     return button;
+  }
+
+  function selectCategory(key, index = last[key]) {
+    category = key;
+    stories = groups[key];
+    count = stories.length;
+    document.body.dataset.category = key;
+    filters.forEach(btn => btn.setAttribute('aria-pressed',btn.dataset.category === key));
+    deck.setAttribute('aria-label',key === 'campus' ? '校园委托' : '正式行动');
+    deck.replaceChildren();
+    byId('timeline').replaceChildren();
+    cards = stories.map(createCard);
+    buttons = stories.map(createButton);
+    show(index);
+  }
+  filters.forEach(btn => btn.onclick = () => {
+    if (category !== btn.dataset.category) selectCategory(btn.dataset.category);
   });
 
   // 取最短环形距离。拖动时保留小数部分，让两侧卡片连续缩放并跟随指针。
   function layout(offset = 0) {
     cards.forEach((card, i) => {
-      let delta = wrap(i - current);
+      let delta = count === 2 ? i - current : wrap(i - current);
       if (delta > count / 2) delta -= count;
       delta += offset;
       const distance = Math.abs(delta);
@@ -894,7 +1089,8 @@ window.storyArt = function (id) {
     deck.classList.remove('dragging');
     current = wrap(index);
     const story = stories[current];
-    cards[current].append(byId('openRecord'));
+    last[category] = current;
+    cards[current].append(openRecord);
     byId('openRecord').hidden = !story.recordId;
     if (reader.open) reader.close();
     document.body.style.setProperty('--ink',story.color);
@@ -909,8 +1105,10 @@ window.storyArt = function (id) {
     if (location.hash !== `#${story.id}`) location.replace(new URL(`#${story.id}`, location.href));
   }
   function fromHash() {
-    const i = stories.findIndex(s => `#${s.id}` === location.hash);
-    if (i !== current) show(Math.max(0,i));
+    const key = groups.campus.some(s => `#${s.id}` === location.hash) ? 'campus' : 'main';
+    const index = Math.max(0,groups[key].findIndex(s => `#${s.id}` === location.hash));
+    if (key !== category) selectCategory(key,index);
+    else if (index !== current) show(index);
   }
   window.addEventListener('hashchange',fromHash);
   byId('prev').onclick = () => show(current - 1);
@@ -944,7 +1142,7 @@ window.storyArt = function (id) {
   deck.addEventListener('lostpointercapture', e => {
     if (drag?.id === e.pointerId) show(current);
   });
-  show(Math.max(0,stories.findIndex(s => `#${s.id}` === location.hash)));
+  fromHash();
 })();
 
   </script>
