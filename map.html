@@ -34,10 +34,16 @@
           </svg>
         </div>
         <div>
-          <div class="brand-sub">SCAR ACADEMY // 3D HOLOGRAPHIC CAMPUS MAP</div>
-          <h1 class="brand-title">斯卡尔学院地图</h1>
+          <div class="brand-sub" id="mapBrandSub">SCAR ACADEMY // 3D HOLOGRAPHIC CAMPUS MAP</div>
+          <h1 class="brand-title" id="mapBrandTitle">斯卡尔学院地图</h1>
         </div>
       </a>
+    </div>
+
+    <!-- 多尺度视图切换：学院 3D 沙盘 / 2D 世界战略图 -->
+    <div class="view-switcher" id="viewSwitcher" role="tablist" aria-label="地图尺度切换">
+      <button type="button" class="view-tab active" data-view="campus">学院地图</button>
+      <button type="button" class="view-tab" data-view="world2d">世界地图</button>
     </div>
 
     <div class="hud-actions">
@@ -59,10 +65,27 @@
     </div>
   </header>
 
-  <!-- 3D 场景主画布与 2D 投影标签层 -->
+  <!-- 3D 场景主画布与 2D 投影标签层（学院沙盘 + 世界 2D 战术图） -->
   <main class="map-viewport" id="mapViewport">
     <div id="canvasWrap" class="canvas-wrap"></div>
     <div id="labelsLayer" class="labels-layer"></div>
+
+    <!-- 2D 平面战术战略大地图视口 -->
+    <div id="world2dWrap" class="world-stage world2d-stage hidden">
+      <svg id="world2dCanvas" class="world2d-canvas" aria-label="太平洋居中的世界战略地图"></svg>
+      <div id="world2dLabels" class="labels-layer"><span id="intelTip" hidden></span></div>
+      <div class="intel-key"><span>★ 学院</span><span>⬡ 机构</span><span>▲ 敌对</span><span>ϟ 伤痕</span><span>⚑ 历史</span></div>
+      <div class="atlas-credit">架空版图 · 活动区域示意　/　Natural Earth</div>
+      <div class="world2d-zoom-ctrls">
+        <button type="button" class="zoom-btn" id="w2dZoomIn" title="放大">+</button>
+        <button type="button" class="zoom-btn" id="w2dZoomOut" title="缩小">−</button>
+        <button type="button" class="zoom-btn" id="w2dZoomReset" title="重置视角">⟲</button>
+      </div>
+    </div>
+
+    <!-- 世界地图五大势力图例条（世界视图下显示） -->
+    <div id="worldLegendBar" class="world-legend-bar hidden"></div>
+
     <div id="loadingMask" class="loading-mask">
       <div class="loading-spinner"></div>
       <div class="loading-text">正在构建斯卡尔大学城 3D 全息沙盘...</div>
@@ -74,8 +97,8 @@
   <aside class="map-sidebar" id="mapSidebar">
     <div class="sidebar-head">
       <div>
-        <div class="panel-en">SECTOR NAVIGATOR</div>
-        <h2 class="panel-title">校园区域与地标</h2>
+        <div class="panel-en" id="sidebarEn">SECTOR NAVIGATOR</div>
+        <h2 class="panel-title" id="sidebarTitle">校园区域与地标</h2>
       </div>
       <button type="button" class="icon-btn" id="toggleSidebarBtn" title="收起/展开目录">◂</button>
     </div>
@@ -109,14 +132,18 @@
 
   <!-- 底部视角与图层控制栏 -->
   <footer class="map-controls">
-    <div class="ctrl-group">
+    <div class="ctrl-group" id="campusCtrlGroup">
       <button type="button" class="ctrl-btn" id="resetCamBtn" title="恢复全景俯瞰视角">全景复位</button>
       <button type="button" class="ctrl-btn" id="autoRotateBtn" title="开启/关闭自动环绕旋转">自动旋转: 关</button>
       <button type="button" class="ctrl-btn" id="xrayBtn" title="透视地面查看地下20层异化事物收容管理所">地下透视: 关</button>
       <button type="button" class="ctrl-btn active" id="labelsToggleBtn" title="显示/隐藏地标悬浮标签">地标标签: 开</button>
       <button type="button" class="ctrl-btn active" id="shuttleToggleBtn" title="显示/隐藏离地5m电能飞梭轨道">电能飞梭: 开</button>
     </div>
-    <div class="ctrl-hint">左键拖拽旋转 · 滚轮缩放 · 右键平移 · 点击建筑查看 · 点击空白处全景复位</div>
+    <div class="ctrl-group hidden" id="worldCtrlGroup">
+      <button type="button" class="ctrl-btn" id="worldResetBtn" title="恢复全球全景视角">全球复位</button>
+      <button type="button" class="ctrl-btn active" id="worldLabelsBtn" title="显示/隐藏全球节点与标牌">情报标记: 开</button>
+    </div>
+    <div class="ctrl-hint" id="ctrlHint">左键拖拽旋转 · 滚轮缩放 · 右键平移 · 点击建筑查看 · 点击空白处全景复位</div>
   </footer>
 
   <!-- 指北针指示器 -->
@@ -127,7 +154,23 @@
     </div>
   </div>
 
+  <dialog id="intelReader" aria-labelledby="readerTitle">
+    <header class="reader-bar">
+      <div>
+        <div class="panel-en">SCAR GLOBAL // INTELLIGENCE ARCHIVE</div>
+        <h2 id="readerTitle"></h2>
+      </div>
+      <a class="doc-tool-btn" id="readerExternal" target="_blank" rel="noopener noreferrer">新窗口打开 ↗</a>
+      <button type="button" class="icon-btn" id="readerClose" aria-label="关闭情报档案" autofocus>×</button>
+    </header>
+    <div id="readerPane"></div>
+  </dialog>
+
+  <script src="avatar.js"></script>
   <script src="map-data.js"></script>
+  <script src="world-data.js"></script>
+  <script src="world-land.js"></script>
+  <script src="world-map.js"></script>
   <script>
     (function () {
       var threeCdns = [
@@ -172,6 +215,7 @@
         loadSequential(orbitCdns, function () { return !!(window.THREE && window.THREE.OrbitControls); }, function () {
           var app = document.createElement('script');
           app.src = 'map.js';
+
           document.body.appendChild(app);
         }, function () {
           showError('OrbitControls 加载失败，请检查网络连接后刷新页面');

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>大事记 // SCAR ACADEMY</title>
+  <link rel="stylesheet" href="home.css">
+  <link rel="stylesheet" href="chronicle.css">
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="scanlines"></div>
+  <header class="home-hud">
+    <div class="hud-brand">
+      <a href="index.html" class="brand-link" title="返回斯卡尔学院电子信息系统首页">
+        <div class="brand-emblem">
+          <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="50,4 90,27 90,73 50,96 10,73 10,27" stroke="#00e5ff" stroke-width="2.6" fill="rgba(6, 13, 28, 0.85)" />
+            <polygon points="50,11 84,30.5 84,69.5 50,89 16,69.5 16,30.5" stroke="rgba(0,229,255,0.35)" stroke-width="1.2" fill="rgba(10,16,30,0.9)" />
+            <path d="M52 18 L43 37 L56 44 L41 64 L54 71 L47 84 L38 69 L47 56 L36 47 L46 31 Z" fill="#03050a" stroke="rgba(168,85,247,0.75)" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M50 22 L45 36 L53 45 L44 63 L50 78" stroke="rgba(239,68,68,0.45)" stroke-width="1.4" stroke-dasharray="2 2" />
+            <g stroke="#fbbf24" stroke-linecap="round" stroke-linejoin="round" filter="url(#goldGlowStory)">
+              <line x1="25" y1="25" x2="74" y2="74" stroke-width="3.6" />
+              <line x1="29" y1="39" x2="39" y2="29" stroke-width="3" />
+              <circle cx="24" cy="24" r="2.6" fill="#fef08a" stroke="none" />
+              <line x1="75" y1="25" x2="26" y2="74" stroke-width="3.6" />
+              <line x1="71" y1="39" x2="61" y2="29" stroke-width="3" />
+              <circle cx="76" cy="24" r="2.6" fill="#fef08a" stroke="none" />
+            </g>
+            <defs>
+              <filter id="goldGlowStory" x="0" y="0" width="100" height="100" filterUnits="userSpaceOnUse">
+                <feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="#fbbf24" flood-opacity="0.75" />
+              </filter>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-sub">SCAR ACADEMY // STORY ARCHIVE</div>
+          <h1 class="brand-title">斯卡尔学院大事记</h1>
+        </div>
+      </a>
+    </div>
+
+    <div class="hud-actions">
+      <span class="status-dot"></span><span>SYS // 03</span>
+      <a href="index.html" class="hud-btn" title="返回系统首页">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 10.5L12 3l9 7.5" />
+          <path d="M5 9.5V20h14V9.5" />
+        </svg>
+        <span>首页</span>
+      </a>
+    </div>
+  </header>
+  <main>
+    <section id="deck" aria-label="主线故事" aria-roledescription="轮播图"></section>
+    <nav aria-label="章节导航">
+      <button id="prev" aria-label="上一篇">‹</button>
+      <div id="timeline"></div>
+      <button id="next" aria-label="下一篇">›</button>
+    </nav>
+    <footer><output id="position" aria-live="polite"></output></footer>
+  </main>
+  <button id="openRecord" hidden aria-haspopup="dialog" aria-controls="recordReader">查看行动记录</button>
+  <dialog id="recordReader" aria-labelledby="recordTitle">
+    <header>
+      <div>
+        <div class="brand-sub">SCAR ACADEMY // OPERATION LOG</div>
+        <h2 id="recordTitle"></h2>
+      </div>
+      <a class="doc-tool-btn" id="recordExternal" target="_blank" rel="noopener noreferrer">新窗口打开 ↗</a>
+      <button id="closeRecord" aria-label="关闭行动记录" autofocus>×</button>
+    </header>
+    <div id="recordPane"></div>
+  </dialog>
+  <script src="chronicle-data.js"></script>
+  <script src="scenes/art.js"></script>
+  <script src="chronicle.js"></script>
+</body>
+</html>

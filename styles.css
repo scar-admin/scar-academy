@@ -2236,3 +2236,45 @@ body.sidebar-open .stage {
   background: rgba(251, 191, 36, 0.18) !important;
   box-shadow: 0 0 14px rgba(251, 191, 36, 0.3);
 }
+
+/* 管理员头像工作台 */
+.editor-panel { max-height:92dvh; overflow:auto; }
+.avatar-preview { display:flex; align-items:center; gap:12px; margin-top:16px; }
+.avatar-preview img, #avatarGrid img, #cropResult {
+  display:block; aspect-ratio:1; object-fit:cover; background:radial-gradient(circle at 50% 35%,#16394c,#080f1e);
+  border:1px solid #2d647a;
+}
+.avatar-preview img { width:84px; }
+.batch-tabs, .avatar-filters { display:flex; flex-wrap:wrap; gap:8px; }
+.avatar-filters input, .avatar-filters select {
+  min-width:0; flex:1; padding:9px; color:#def6ff; background:#0c1929; border:1px solid #285269;
+}
+#avatarGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(92px,1fr)); gap:10px; max-height:48dvh; overflow:auto; padding:4px; }
+#avatarGrid button { min-width:0; padding:6px; border:1px solid #34455d; color:#deebff; background:#0c1728; cursor:pointer; }
+#avatarGrid button:not(:disabled):hover,#avatarGrid button:focus-visible { border-color:#00e5ff; }
+#avatarGrid button:disabled { opacity:.55; cursor:default; }
+#avatarGrid img { width:100%; }
+#avatarGrid span { display:block; margin:6px 0 2px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#avatarGrid small { color:#91aac2; }
+#avatarGrid [data-status=manual] small { color:#55eac6; }
+#cropDialog { margin:auto; padding:20px; width:min(690px,96vw); max-height:96dvh; background:#0a1425; color:#e0f5ff; border:1px solid #35c8df; }
+#cropDialog::backdrop { background:#010612ce; backdrop-filter:blur(6px); }
+.crop-workspace { display:grid; grid-template-columns:minmax(0,1fr) 210px; align-items:center; gap:20px; }
+#cropStage { display:block; width:100%; max-width:66dvh; justify-self:center; touch-action:none; cursor:grab; background:#14283b; }
+#cropStage:active { cursor:grabbing; }
+.crop-controls { display:grid; gap:10px; font-size:13px; }
+.crop-controls .modal-actions,.crop-controls .batch-tip { margin:0; }
+.crop-controls .modal-actions { display:flex; flex-wrap:wrap; }
+#cropScale { width:100%; accent-color:#00e5ff; }
+#cropResult { width:92px; }
+#cropHint { color:#f6cf86; overflow-wrap:anywhere; }
+@media(max-height:530px){
+  #cropDialog { padding:10px 16px; }
+  #cropResult { width:56px; }
+  .crop-controls { gap:4px; }
+  #cropDialog .modal-title { margin:4px 0; font-size:16px; }
+}
+@media(max-width:530px) and (orientation:portrait){
+  .crop-workspace { grid-template-columns:1fr; }
+  #cropResult { width:60px; }
+}

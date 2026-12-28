@@ -193,7 +193,7 @@ html, body {
   letter-spacing: 1.5px;
 }
 
-/* 咬合双三角入口容器 */
+/* 咬合三角入口容器 */
 .interlock-stage {
   width: 100%;
   max-width: 780px;
@@ -201,26 +201,18 @@ html, body {
 .interlock-frame {
   position: relative;
   width: 100%;
-  height: 410px;
+  height: 550px;
   filter: drop-shadow(0 20px 50px rgba(0, 0, 0, 0.65));
 }
 
-/* 中间斜切能量光缝 */
+/* 三块楔形入口使用相同的折线坐标，光缝随容器比例伸缩。 */
 .slash-divider {
   position: absolute;
-  left: -2%;
-  top: 50%;
-  width: 104%;
-  height: 2px;
-  background: linear-gradient(90deg, transparent 0%, rgba(0, 229, 255, 0.9) 25%, rgba(251, 191, 36, 0.95) 75%, transparent 100%);
-  transform: translateY(-50%) rotate(-12.5deg);
-  box-shadow: 0 0 18px rgba(0, 229, 255, 0.75);
+  inset: 0;
+  background: linear-gradient(90deg,#00e5ff,#c4b5fd,#fbbf24);
+  clip-path: polygon(0 44.8%,100% 24.8%,100% 25.2%,0 45.2%,0 54.8%,100% 74.8%,100% 75.2%,0 55.2%);
   pointer-events: none;
-  z-index: 5;
-  opacity: 0.75;
 }
-
-/* 两个互相咬合的斜切三角/楔形按钮 */
 .tri-portal {
   position: absolute;
   inset: 0;
@@ -232,7 +224,7 @@ html, body {
 
 /* 上方入口：左上厚、向右下斜切咬合 */
 .portal-top {
-  clip-path: polygon(0 0, 100% 0, 100% 35%, 0 65%);
+  clip-path: polygon(0 0, 100% 0, 100% 24%, 0 44%);
   align-items: flex-start;
   justify-content: flex-start;
 }
@@ -254,10 +246,10 @@ html, body {
   background: linear-gradient(135deg, rgba(12, 34, 66, 0.98) 0%, rgba(8, 62, 94, 0.94) 55%, rgba(0, 229, 255, 0.34) 100%);
 }
 
-/* 下方入口：右下厚、向左上斜切咬合 */
+/* 中间入口：向左收尖 */
 .portal-bottom {
-  clip-path: polygon(0 69%, 100% 39%, 100% 100%, 0 100%);
-  align-items: flex-end;
+  clip-path: polygon(0 46%, 100% 26%, 100% 74%, 0 54%);
+  align-items: center;
   justify-content: flex-end;
 }
 .portal-bottom .portal-bg {
@@ -266,7 +258,7 @@ html, body {
   border-right: 2px solid rgba(251, 191, 36, 0.55);
 }
 .portal-bottom .portal-content {
-  padding: 24px 36px 28px;
+  padding: 0 36px;
   max-width: 78%;
   text-align: right;
   align-items: flex-end;
@@ -284,7 +276,7 @@ html, body {
   color: var(--accent-amber);
 }
 .portal-bottom:hover {
-  transform: translate(8px, 10px);
+  transform: translate(8px, 0);
   filter: drop-shadow(0 0 26px rgba(251, 191, 36, 0.4));
   z-index: 4;
 }
@@ -397,30 +389,34 @@ html, body {
   opacity: 0.4;
 }
 
-/* 移动端适配 */
-@media (max-width: 680px) {
-  .home-hud {
-    padding: 12px 16px;
-    font-size: 10px;
-  }
-  .hud-coord, .hud-sep {
-    display: none;
-  }
-  .interlock-frame {
-    height: 460px;
-  }
-  .portal-top {
-    clip-path: polygon(0 0, 100% 0, 100% 42%, 0 54%);
-  }
-  .portal-bottom {
-    clip-path: polygon(0 58%, 100% 46%, 100% 100%, 0 100%);
-  }
-  .portal-top .portal-content,
-  .portal-bottom .portal-content {
-    max-width: 100%;
-    padding: 20px;
-  }
-  .portal-desc {
-    font-size: 12px;
-  }
+.portal-story {
+  align-items: flex-end;
+  clip-path: polygon(0 56%,100% 76%,100% 100%,0 100%);
+}
+.portal-story .portal-bg {
+  background: linear-gradient(40deg,#211942,#292254 60%,#251936);
+  border-left: 2px solid #a78bfa88;
+  border-bottom: 2px solid #a78bfacc;
+}
+.portal-story .portal-content { padding: 24px 36px 28px; }
+.portal-story .portal-icon { color: #c4b5fd; border-color: #a78bfa77; background: #a78bfa19; }
+.portal-story .portal-index, .portal-story .portal-enter { color: #c4b5fd; }
+.portal-story:hover { transform: translate(-8px, 9px); filter: brightness(1.25); }
+.tri-portal:focus-visible { filter: brightness(1.45); }
+@media (max-height: 860px) {
+  .home-main { gap: 16px; padding-block: 16px; }
+  .crest-wrap { width: 44px; height: 44px; }
+  .interlock-frame { height: 460px; }
+  .tri-portal .portal-content { gap: 8px; padding: 15px 24px; }
+}
+@media (max-width: 760px) {
+  .home-hud { padding: 12px; font-size: 10px; }
+  .home-main { padding-inline: 12px; }
+  .interlock-frame { height: 510px; }
+  .tri-portal .portal-content { padding: 18px 14px; max-width: 100%; gap: 9px; }
+  .portal-desc { display: none; }
+  .portal-main-row { gap: 10px; }
+  .portal-icon { width: 40px; height: 40px; }
+  .portal-meta, .portal-enter { letter-spacing: .8px; }
+  .portal-badge { font-size: 9px; padding-inline: 4px; }
 }

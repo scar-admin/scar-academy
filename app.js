@@ -162,6 +162,21 @@
   let parsedBatchDocs = [];
   let hasExtendedCols = true;
   let hasDocCols = true;
+  let hasAvatarColumn = false;
+  const avatarUpgrade = '尚未读取到头像字段，请先运行 avatar-upgrade.sql 并刷新档案。';
+  const avatarEditor = createAvatarEditor({
+    academies: ACADEMIES,
+    silhouette: makeGenderSilhouette,
+    async saveCrop(ch, crop) {
+      if (!isAdmin || !sb) throw new Error('请先登录档案维护');
+      if (!hasAvatarColumn) throw new Error(avatarUpgrade);
+      const { data, error } = await sb.from('characters')
+        .update({avatar_crop: crop ? {...crop,source:ch.image} : null})
+        .eq('id',ch.id).eq('image_url',ch.image).select('id');
+      if (error) throw error;
+      if (!data?.length) throw new Error('立绘已更新或无写入权限，请刷新档案');
+    }
+  });
   let hasDocRegistryTable = true;
   let autoPresetSyncedOnce = false;
   let activeRankFilter = '';
@@ -618,11 +633,15 @@
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: true });
 
-      let chRes = await sb
-        .from('characters')
-        .select('id, squad_id, codename, rank, gender, major_academy, minor_academy, grade, real_name, doc_url, image_url, sort_order, is_captain')
+      const readCharacters = fields => sb.from('characters').select(fields)
         .order('sort_order', { ascending: true })
         .order('created_at', { ascending: true });
+      const fields = 'id, squad_id, codename, rank, gender, major_academy, minor_academy, grade, real_name, doc_url, image_url, sort_order, is_captain';
+      let chRes = await readCharacters(fields + ', avatar_crop');
+      hasAvatarColumn = !chRes.error;
+      if (chRes.error && chRes.error.message.includes('avatar_crop')) {
+        chRes = await readCharacters(fields);
+      }
 
       if (chRes.error && String(chRes.error.message || '').includes('column')) {
         hasDocCols = false;
@@ -666,6 +685,12 @@
       }
     }
 
+    if (sb && hasAvatarColumn === false && isAdmin && (!hasDocCols || !hasExtendedCols)) {
+      const extra = await sb.from('characters').select('id, avatar_crop');
+      hasAvatarColumn = !extra.error;
+      const crops = new Map((extra.data || []).map(row => [row.id,row.avatar_crop]));
+      chData.forEach(row => { row.avatar_crop = crops.get(row.id); });
+    }
     state.squads = sqData;
     state.characters = chData.map((row, idx) => {
       const preset = findDocPreset(row.codename);
@@ -681,6 +706,7 @@
         minorAcademy: row.minor_academy || '',
         grade: row.grade || (row.squad_id === FACULTY_SQUAD_ID ? '教师' : '一年级'),
         image: row.image_url || '',
+        avatarCrop: ScarAvatar.stored(row.avatar_crop,row.image_url),
         sortOrder: typeof row.sort_order === 'number' ? row.sort_order : idx,
         isCaptain: Boolean(row.is_captain)
       };
@@ -701,6 +727,19 @@
 
     loadingMessage = '';
     renderAll();
+
+    // 支持从学院地图点击成员头像携带 ?char=ID 跨页直达定位并打开个人档案
+    if (!window.__SCAR_DEEP_LINK_HANDLED__) {
+      window.__SCAR_DEEP_LINK_HANDLED__ = true;
+      const targetCharId = new URLSearchParams(window.location.search).get('char');
+      if (targetCharId) {
+        const matched = state.characters.find(c => c.id === targetCharId);
+        if (matched) {
+          jumpToCharacter(matched);
+          setTimeout(() => openDetailModal(matched), 260);
+        }
+      }
+    }
   }
 
   function selectTab(tabId) {
@@ -1320,14 +1359,10 @@
     }
     if (pendingImageFile) {
       previewObjectUrl = URL.createObjectURL(pendingImageFile);
-      els.charImagePreview.src = previewObjectUrl;
-      return;
     }
-    if (currentImageUrl) {
-      els.charImagePreview.src = currentImageUrl;
-    } else {
-      els.charImagePreview.src = makeGenderSilhouette(els.charGender.value || '男');
-    }
+    const url = previewObjectUrl || currentImageUrl;
+    els.charImagePreview.src = url || makeGenderSilhouette(els.charGender.value || '男');
+    avatarEditor.preview(url,els.charGender.value);
   }
 
   function openEditor(charId = null) {
@@ -1346,6 +1381,7 @@
     populateAcademySelects(editing ? editing.majorAcademy : '攻坚', editing ? (editing.minorAcademy || '') : '');
 
     currentImageUrl = editing ? (editing.image || '') : '';
+    avatarEditor.reset(editing?.avatarCrop);
     pendingImageFile = null;
     updateEditorPreview();
     els.editorModal.classList.remove('hidden');
@@ -1651,10 +1687,12 @@
     const file = e.target.files?.[0];
     if (!file) return;
     pendingImageFile = file;
+    avatarEditor.reset();
     updateEditorPreview();
   });
 
   els.clearImageBtn.addEventListener('click', () => {
+    avatarEditor.reset();
     pendingImageFile = null;
     currentImageUrl = '';
     els.charImageFile.value = '';
@@ -1663,6 +1701,10 @@
 
   els.charForm.addEventListener('submit', async (e) => {
     e.preventDefault();
+    if (!isAdmin || !sb || els.saveCharBtn.disabled) return;
+    if (avatarEditor.dirty && !hasAvatarColumn) return alert(avatarUpgrade);
+    const crop = avatarEditor.crop;
+    const cropChanged = avatarEditor.dirty;
     const squadId = els.charSquad.value;
     const isFaculty = isFacultySquad(squadId);
     const major = els.charMajorAcademy.value;
@@ -1703,6 +1745,9 @@
         serial: '',
         image_url: finalImageUrl
       };
+      if (hasAvatarColumn && (cropChanged || finalImageUrl !== (existing?.image || ''))) {
+        row.avatar_crop = crop && finalImageUrl ? {...crop,source:finalImageUrl} : null;
+      }
       if (hasExtendedCols) {
         row.sort_order = existing ? existing.sortOrder : (sameGroupCount + 1);
         row.is_captain = setCaptain;
@@ -1752,6 +1797,8 @@
     });
     els.batchPaneRoster.classList.toggle('hidden', tab !== 'roster');
     els.batchPaneImages.classList.toggle('hidden', tab !== 'images');
+    document.getElementById('batchPaneAvatars').classList.toggle('hidden',tab !== 'avatars');
+    if (tab === 'avatars') avatarEditor.list(state.characters);
     if (els.batchPaneDocs) {
       els.batchPaneDocs.classList.toggle('hidden', tab !== 'docs');
     }
@@ -2044,7 +2091,9 @@
       els.runBatchImagesBtn.textContent = `上传中 (${done + 1}/${tasks.length})...`;
       try {
         const url = await uploadPortraitFile(t.file, t.char.id);
-        const { error } = await sb.from('characters').update({ image_url: url }).eq('id', t.char.id);
+        const update = { image_url: url };
+        if (hasAvatarColumn) update.avatar_crop = null;
+        const { error } = await sb.from('characters').update(update).eq('id', t.char.id);
         if (error) throw error;
         done++;
       } catch (err) {

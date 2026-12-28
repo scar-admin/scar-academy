@@ -8,6 +8,7 @@
   const compassRing = document.getElementById('compassRing');
 
   // 核心状态
+  window.SCAR_ACTIVE_VIEW ||= 'campus';
   let activeId = null;
   let isFocused = false;
   let activeCat = 'all';
@@ -15,6 +16,39 @@
   let showShuttle = true;
   let xrayMode = false;
   let autoRotate = false;
+  let campusPaused = window.SCAR_ACTIVE_VIEW !== 'campus';
+
+  // 云端成员缓存与透明立绘 1:1 智能识头裁剪头像
+  const SUPABASE_URL = 'https://frfkfjlugcblmjxrjxmq.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_QLif4fZ1ibzCibRLgj_IEg_i7hIY754';
+  const FACULTY_SQUAD_ID = 'sq-faculty';
+  const RANK_WEIGHT = { RS: 1, BE: 2, RE: 3, NE: 4, SE: 5, SS: 6 };
+  let cachedRosterPromise = null;
+  let rosterLoadedAt = 0;
+
+  function makeMiniSilhouette(gender) {
+    const isFemale = gender === '女';
+    const path = isFemale
+      ? 'M50 18 C36 18,28 28,28 44 C27 58,24 72,20 88 L80 88 C76 72,73 58,72 44 C72 28,64 18,50 18 Z'
+      : 'M50 16 C38 16,32 25,32 37 C32 46,36 53,41 56 L41 64 C27 68,18 76,14 96 L86 96 C82 76,73 68,59 64 L59 56 C64 53,68 46,68 37 C68 25,62 16,50 16 Z';
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#0f192d"/><path d="${path}" fill="#04070d" stroke="rgba(103,232,249,0.35)" stroke-width="1.6"/></svg>`;
+    return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+  }
+
+  function fetchCloudCharacters() {
+    if (cachedRosterPromise && Date.now()-rosterLoadedAt < 30000) return cachedRosterPromise;
+    rosterLoadedAt = Date.now();
+    const query = async withCrop => {
+      const fields = 'id,squad_id,codename,rank,gender,major_academy,minor_academy,grade,image_url,sort_order';
+      const url = `${SUPABASE_URL}/rest/v1/characters?select=${fields}${withCrop ? ',avatar_crop' : ''}&order=sort_order.asc,created_at.asc`;
+      const res = await fetch(url, {headers: {apikey:SUPABASE_KEY, Authorization:`Bearer ${SUPABASE_KEY}`}});
+      if (withCrop && res.status === 400) return query(false);
+      if (!res.ok) throw new Error('无法读取学院成员');
+      return res.json();
+    };
+    cachedRosterPromise = query(true).catch(() => { cachedRosterPromise = null; return []; });
+    return cachedRosterPromise;
+  }
 
   // Three.js 核心对象
   const scene = new THREE.Scene();
@@ -589,6 +623,7 @@
   });
 
   function renderSidebarList() {
+    if (campusPaused) return;
     const list = activeCat === 'all' ? DATA : DATA.filter(d => d.cat === activeCat);
     landmarkListEl.innerHTML = list.map(lm => `
       <button type="button" class="lm-item ${lm.id === activeId ? 'active' : ''}" data-id="${lm.id}" style="--item-color:${lm.color}">
@@ -633,6 +668,18 @@
     if (lm.hasXray) {
       html += `<button type="button" class="drawer-action-btn" id="drawerXrayBtn">${xrayMode ? '关闭地下 20 层透视模式' : '开启地下 20 层收容井透视'}</button>`;
     }
+    if (lm.academyKey) {
+      html += `
+        <details class="drawer-section" id="drawerAcademyRosterSection" open>
+          <summary class="drawer-roster-header">
+            <span class="drawer-label" style="margin-bottom:0;">学院成员档案</span>
+            <span class="drawer-roster-count" id="drawerRosterCount">加载中...</span>
+            <span class="roster-toggle" aria-hidden="true"></span>
+          </summary>
+          <div id="drawerRosterGrid"></div>
+        </details>
+      `;
+    }
 
     document.getElementById('drawerBody').innerHTML = html;
     detailDrawer.classList.remove('hidden');
@@ -643,6 +690,72 @@
         setXrayMode(!xrayMode);
         drawerXrayBtn.textContent = xrayMode ? '关闭地下 20 层透视模式' : '开启地下 20 层收容井透视';
       });
+    }
+
+    if (lm.academyKey) {
+      renderAcademyMembersInDrawer(lm.academyKey);
+    }
+  }
+
+  async function renderAcademyMembersInDrawer(academyKey) {
+    const grid = document.getElementById('drawerRosterGrid');
+    const countEl = document.getElementById('drawerRosterCount');
+    if (!grid || !countEl) return;
+    const allChars = await fetchCloudCharacters();
+    // 防止异步返回时用户已经切换了地标
+    if (document.getElementById('drawerRosterGrid') !== grid) return;
+
+    const groups = { 教职工: [], 主修: [], 辅修: [] };
+    const years = ['一年级', '二年级', '三年级', '四年级'];
+    let total = 0;
+    for (const ch of allChars) {
+      const major = ch.major_academy === academyKey;
+      if (!major && ch.minor_academy !== academyKey) continue;
+      const staff = ch.squad_id === FACULTY_SQUAD_ID || ['院长', '教师'].includes(ch.grade);
+      groups[staff ? '教职工' : major ? '主修' : '辅修'].push(ch);
+      total++;
+    }
+    countEl.textContent = `共 ${total} 人`;
+    const role = ch => ch.grade === '院长' ? 0 : ch.grade === '教师' ? 1 : 2;
+    for (const [label, members] of Object.entries(groups)) {
+      members.sort((a, b) => role(a) - role(b)
+        || (RANK_WEIGHT[b.rank] || 0) - (RANK_WEIGHT[a.rank] || 0)
+        || years.indexOf(b.grade) - years.indexOf(a.grade)
+        || (a.sort_order || 0) - (b.sort_order || 0));
+      const heading = document.createElement('h3');
+      heading.className = 'roster-group-title';
+      heading.textContent = `${label} · ${members.length} 人`;
+      const cards = document.createElement('div');
+      cards.className = 'drawer-roster-grid';
+      grid.append(heading, cards);
+      if (!members.length) cards.innerHTML = '<div class="drawer-roster-empty">暂无成员</div>';
+      for (const ch of members) {
+        const card = document.createElement('a');
+        card.className = 'roster-mini-card';
+        card.href = `archive.html?char=${encodeURIComponent(ch.id)}`;
+        card.title = `查看 ${ch.codename} 的完整档案`;
+        card.innerHTML = `
+          <div class="roster-avatar-wrap">
+            <img class="roster-avatar-img" alt="" loading="lazy" />
+            <span class="roster-avatar-rank"></span>
+            <span class="roster-avatar-role"></span>
+          </div>
+          <span class="roster-mini-name"></span>`;
+        card.querySelector('.roster-mini-name').textContent = ch.codename;
+        card.querySelector('.roster-avatar-rank').textContent = ch.rank || '';
+        card.querySelector('.roster-avatar-role').textContent = ch.grade || label;
+        const img = card.querySelector('img');
+        const fallback = makeMiniSilhouette(ch.gender);
+        img.src = fallback;
+        cards.append(card);
+        if (!ch.image_url) continue;
+        const crop = ScarAvatar.stored(ch.avatar_crop, ch.image_url);
+        ScarAvatar.thumbnail(ch.image_url, crop).then(cropped => {
+          if (!img.isConnected) return;
+          img.onerror = () => { img.onerror = null; img.src = fallback; };
+          img.src = cropped || ch.image_url;
+        });
+      }
     }
   }
 
@@ -698,8 +811,9 @@
     }
   });
 
-  // 分类筛选
+  // 分类筛选（仅在学院视图下生效，世界视图由 world-map.js 接管）
   document.getElementById('filterTabs').addEventListener('click', (e) => {
+    if (window.SCAR_ACTIVE_VIEW !== 'campus') return;
     const btn = e.target.closest('.filter-tab');
     if (!btn) return;
     activeCat = btn.dataset.cat;
@@ -708,43 +822,42 @@
   });
 
   // 侧边栏与抽屉收起
-  const mapSidebar = document.getElementById('mapSidebar');
-  const openSidebarBtn = document.getElementById('openSidebarBtn');
-  document.getElementById('toggleSidebarBtn').addEventListener('click', () => {
-    mapSidebar.classList.add('collapsed');
-    openSidebarBtn.classList.remove('hidden');
-  });
-  openSidebarBtn.addEventListener('click', () => {
-    mapSidebar.classList.remove('collapsed');
-    openSidebarBtn.classList.add('hidden');
-  });
+  function isMobileClient() {
+    const ua = navigator.userAgent || '';
+    if (/Android.*Mobile|iPhone|iPod|Windows Phone|Mobile/i.test(ua) && !/iPad/i.test(ua)) {
+      return true;
+    }
+    return window.matchMedia('(pointer: coarse)').matches &&
+      window.matchMedia('(max-width: 960px), (max-height: 540px)').matches;
+  }
+
   document.getElementById('closeDrawerBtn').addEventListener('click', () => {
+    if (window.SCAR_ACTIVE_VIEW !== 'campus') return;
+    if (isMobileClient()) {
+      clearSelectionAndReset();
+      return;
+    }
     detailDrawer.classList.add('hidden');
     activeId = null;
     Object.keys(pinEls).forEach(k => pinEls[k].classList.remove('active'));
     renderSidebarList();
   });
 
-  // 地下透视开关
+  // 地下透视开关（仅切换地表透明与地下收容井显隐，不拉动当前镜头）
   const xrayBtn = document.getElementById('xrayBtn');
   function setXrayMode(enabled) {
     xrayMode = enabled;
     groundMat.opacity = enabled ? 0.24 : 1;
+    groundMat.depthWrite = !enabled;
     bayMat.opacity = enabled ? 0.28 : 0.92;
+    bayMat.depthWrite = !enabled;
     bgMat.opacity = enabled ? 0.22 : 0.85;
     if (containmentUndergroundGroup) containmentUndergroundGroup.visible = enabled;
     xrayBtn.textContent = enabled ? '地下透视: 开' : '地下透视: 关';
     xrayBtn.classList.toggle('xray-on', enabled);
-    if (enabled) {
-      const cm = DATA.find(d => d.id === 'containment');
-      if (cm) {
-        isFocused = true;
-        flyTo(
-          new THREE.Vector3(cm.pos[0], -8, cm.pos[2]),
-          new THREE.Vector3(cm.pos[0] + 24, 14, cm.pos[2] + 34),
-          900
-        );
-      }
+    const drawerXrayBtn = document.getElementById('drawerXrayBtn');
+    if (drawerXrayBtn) {
+      drawerXrayBtn.textContent = enabled ? '关闭地下 20 层透视模式' : '开启地下 20 层收容井透视';
     }
   }
   xrayBtn.addEventListener('click', () => setXrayMode(!xrayMode));
@@ -815,6 +928,7 @@
 
   function animate() {
     requestAnimationFrame(animate);
+    if (campusPaused) return;
     const t = clock.getElapsedTime();
 
     // 相机平滑飞行
@@ -848,6 +962,28 @@
     const azim = Math.atan2(camera.position.x - controls.target.x, camera.position.z - controls.target.z);
     compassRing.style.transform = `rotate(${(azim * 180) / Math.PI}deg)`;
   }
+
+  // 暴露给 world-map.js 的协调接口
+  window.SCAR_CAMPUS_API = {
+    setPaused(flag) {
+      campusPaused = Boolean(flag);
+      canvasWrap.classList.toggle('hidden', campusPaused);
+      labelsLayer.classList.toggle('hidden', campusPaused);
+      if (!campusPaused) {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderSidebarList();
+      }
+    },
+    resetCamera() {
+      isFocused = false;
+      flyTo(DEFAULT_TARGET, DEFAULT_CAM_POS, 900);
+    },
+    renderSidebarList,
+    isMobileClient,
+    getActiveCat: () => activeCat
+  };
 
   renderSidebarList();
   animate();

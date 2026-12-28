@@ -78,6 +78,7 @@ window.SCAR_MAP_DATA = [
   },
   {
     id: 'academy-combat',
+    academyKey: '攻坚',
     name: '作战与攻坚学区',
     en: 'COMBAT & ASSAULT ACADEMY',
     cat: 'academy',
@@ -97,6 +98,7 @@ window.SCAR_MAP_DATA = [
   },
   {
     id: 'academy-recon',
+    academyKey: '侦查',
     name: '侦查与通讯学区',
     en: 'RECON & COMM ACADEMY',
     cat: 'academy',
@@ -116,6 +118,7 @@ window.SCAR_MAP_DATA = [
   },
   {
     id: 'academy-support',
+    academyKey: '辅助',
     name: '辅助与战术学区',
     en: 'SUPPORT & TACTICS ACADEMY',
     cat: 'academy',
@@ -135,6 +138,7 @@ window.SCAR_MAP_DATA = [
   },
   {
     id: 'academy-medical',
+    academyKey: '医疗',
     name: '医疗与支援学区 · 中心医院',
     en: 'MEDICAL ACADEMY & SCAR CENTRAL HOSPITAL',
     cat: 'academy',
@@ -155,6 +159,7 @@ window.SCAR_MAP_DATA = [
   },
   {
     id: 'academy-research',
+    academyKey: '研究',
     name: '研究与开发学区 · 斯卡尔研究所',
     en: 'R&D ACADEMY & SCAR INSTITUTE',
     cat: 'academy',
@@ -191,8 +196,7 @@ window.SCAR_MAP_DATA = [
       '全球由“异化类世界伤痕”产生的奇特事物有相当一部分被收容于此，平日由研发院负责研究。',
       '在必要情况下，经严格审批可将部分确认安全的异化事物调拨给前线愈痕者小队使用。'
     ],
-    note: '提示：点击下方按钮或底部「地下透视」开关，可透视地表查看深达 20 层的垂直收容井结构！',
-    tags: ['地上3层 / 地下20+层', '异化事物收容', '支持地下透视']
+    tags: ['地上3层 / 地下20+层', '异化事物收容']
   },
   {
     id: 'great-library',
@@ -214,6 +218,7 @@ window.SCAR_MAP_DATA = [
   },
   {
     id: 'academy-engineering',
+    academyKey: '工程',
     name: '工程与后勤学区 · 工程部',
     en: 'ENGINEERING ACADEMY & FORGE HQ',
     cat: 'academy',

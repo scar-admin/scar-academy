@@ -166,7 +166,7 @@
       </div>
       <div class="admin-bar-right">
         <button class="cyber-btn primary" id="addCharBtn">+ 录入新学员</button>
-        <button class="cyber-btn accent" id="batchImportBtn">批量导入 / 传图</button>
+        <button class="cyber-btn accent" id="batchImportBtn">批量导入 / 传图 / 头像</button>
         <button class="cyber-btn" id="exportBtn">导出备份 JSON</button>
         <button class="cyber-btn" id="refreshBtn">刷新云端数据</button>
         <button class="cyber-btn danger" id="logoutBtn">退出维护</button>
@@ -341,6 +341,13 @@
             <div class="preview-frame">
               <img id="charImagePreview" alt="立绘预览" />
             </div>
+            <div class="avatar-preview">
+              <img id="avatarPreview" alt="头像预览" />
+              <div>
+                <div class="preview-label" id="avatarStatus"></div>
+                <button type="button" class="cyber-btn" id="adjustAvatar">调整头像</button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -357,12 +364,26 @@
     <div class="modal-panel batch-panel">
       <button class="modal-close" data-close="batchModal">×</button>
       <div class="modal-tag">BATCH ARCHIVE IMPORT // ADMIN TOOL</div>
-      <h3 class="modal-title">批量导入与批量传图</h3>
+      <h3 class="modal-title">批量导入与头像管理</h3>
 
       <div class="batch-tabs">
         <button type="button" class="batch-tab active" data-batch-tab="roster">1. 批量导入小队与人员</button>
         <button type="button" class="batch-tab" data-batch-tab="images">2. 批量上传人物立绘</button>
         <button type="button" class="batch-tab" data-batch-tab="docs">3. 总目录文档链接/姓名同步</button>
+        <button type="button" class="batch-tab" data-batch-tab="avatars">4. 头像管理</button>
+      </div>
+      <div class="batch-pane hidden" id="batchPaneAvatars">
+        <p class="batch-tip">点击头像进行校准，确认后同步至学院地图。更换立绘后将重新自动识别。</p>
+        <div class="avatar-filters">
+          <input type="search" id="avatarSearch" placeholder="搜索代号或姓名" aria-label="搜索代号或姓名" />
+          <select id="avatarAcademy" aria-label="学院"><option value="">全部学院</option></select>
+          <select id="avatarFilter" aria-label="头像状态">
+            <option value="">全部成员</option><option value="auto">自动识别</option>
+            <option value="manual">已校准</option><option value="empty">无立绘</option>
+          </select>
+        </div>
+        <div class="batch-summary" id="avatarCount" role="status"></div>
+        <div id="avatarGrid"></div>
       </div>
 
       <!-- 标签页 1：批量导入名单 -->
@@ -452,6 +473,26 @@
     </div>
   </div>
 
+  <dialog id="cropDialog" aria-labelledby="cropTitle">
+    <div class="modal-tag">AVATAR CALIBRATION // 1:1</div>
+    <h3 class="modal-title" id="cropTitle">头像校准</h3>
+    <div class="crop-workspace">
+      <canvas id="cropStage" width="640" height="640" aria-label="拖动立绘调整头像位置" tabindex="0"></canvas>
+      <div class="crop-controls">
+        <canvas id="cropResult" width="192" height="192" aria-label="头像预览"></canvas>
+        <p class="batch-tip">拖动或方向键移动，滚轮或双指缩放。</p>
+        <label>缩放 <input type="range" id="cropScale" min="0" max="1000" /></label>
+        <button type="button" id="cropReset" class="cyber-btn">恢复自动识别</button>
+        <div id="cropHint" role="status"></div>
+        <div class="modal-actions">
+          <button type="button" class="cyber-btn" id="cropCancel">取消</button>
+          <button type="button" class="cyber-btn primary" id="cropApply">确认裁剪</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+  <script src="avatar.js"></script>
+  <script src="avatar-editor.js"></script>
   <script>
     (function () {
       var cdns = [
