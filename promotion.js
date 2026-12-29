@@ -93,7 +93,7 @@
   function assess(initial,current,awards) {
     const start = ranks.indexOf(initial), end = ranks.indexOf(current);
     if (end < 0) return {status:'当前等级待核对'};
-    if (end >= 3) return {status:end === 3 ? 'SE 规则待定' : '暂无晋升规则'};
+    if (end >= 3) return {status:end === 3 ? '' : '暂无晋升规则'};
     if (start < 0 || start > end) return {status:'初始等级待核对',pending:true};
     if (!awards) return {status:'称号待录入',pending:true};
     const needs = [];
@@ -196,7 +196,7 @@
       <span class="cert-face" data-portrait="${esc(m.id)}">${esc(m.codename.slice(0,1))}</span>
       <span class="identity"><strong>${esc(m.codename)}</strong><small>${esc(m.real_name)}</small></span>
       <span class="ranks" aria-label="初始等级 ${esc(m.initial)}，当前等级 ${esc(m.rank)}">${rankBox(m.initial)} ▸ ${rankBox(m.rank)}</span>
-      <span class="cert-status">${m.status}</span>
+      ${m.status ? `<span class="cert-status">${m.status}</span>` : ''}
       ${m.awards?.length?`<span class="cert-strip">${m.awards.map(badge).join('')}</span>`:''}`;
       if(!m.needs?.length) return `<div class="member"><div class="member-info">${info}</div></div>`;
       return `<details class="member ${m.ready?'ready':''}"><summary>${info}</summary>

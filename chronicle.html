@@ -505,7 +505,8 @@ output { color:var(--ink); font-family:Consolas,monospace; }
 
 .hud-actions .hud-btn { display:inline-flex; align-items:center; gap:6px; }
 #openRecord, #recordReader button { flex:none; padding:7px 15px; font:600 13px 'Microsoft YaHei',sans-serif; }
-#openRecord { position:absolute; bottom:14px; right:clamp(18px,2.1vw,34px); z-index:1; border-color:var(--ink); color:var(--ink); letter-spacing:1px; }
+#storyActions { position:absolute; bottom:14px; right:clamp(18px,2.1vw,34px); z-index:1; display:flex; gap:10px; white-space:nowrap; }
+#openRecord { border-color:var(--ink); color:var(--ink); letter-spacing:1px; }
 #recordReader {
   margin:auto; width:min(1120px,94vw); height:90dvh; max-width:100vw; max-height:100dvh;
   background:#081222; color:var(--text-main); border:1px solid var(--ink);
@@ -665,8 +666,10 @@ body[data-category=campus] #timeline button { max-width:112px; }
     </nav>
     <footer><output id="position" aria-live="polite"></output></footer>
   </main>
-  <button id="openRecord" hidden aria-haspopup="dialog" aria-controls="recordReader">查看行动记录</button>
-  <button id="openHonors" hidden aria-haspopup="dialog">主线称号</button>
+  <div id="storyActions">
+    <button id="openHonors" hidden aria-haspopup="dialog">主线称号</button>
+    <button id="openRecord" hidden aria-haspopup="dialog" aria-controls="recordReader">查看行动记录</button>
+  </div>
   <script src="academy-config.js"></script>
   <script src="promotion-data.js"></script>
   <script src="promotion.js"></script>
@@ -1096,7 +1099,7 @@ window.storyArt = function (id) {
     current = wrap(index);
     const story = stories[current];
     last[category] = current;
-    cards[current].append(openRecord, honors);
+    cards[current].append(openRecord.parentElement);
     honors.hidden = category !== 'main';
     honors.onclick = () => window.ScarPromotion.openStory(story.id);
     byId('openRecord').hidden = !story.recordId;
