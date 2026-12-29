@@ -55,3 +55,7 @@ body:has(#desk[open]){overflow:hidden}
 @media(max-width:620px),(max-height:520px){#desk[open]:has(#panel:not([hidden])){width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:none}#desk>.heading,.deskActions,#desk #notice{padding:9px 12px}#desk .deskPane{padding:14px}#desk>.heading h2{font-size:16px;letter-spacing:0}#desk .heading small{display:none}#deskNav button{padding:9px 0}#desk #inbox,#desk .formGrid{display:block}#desk #inbox div{margin-bottom:10px}#desk .formGrid label{margin:8px 0}#desk .deskActions,#desk .deskActions>div{gap:5px}#desk .deskActions button{padding:7px 6px;font-size:12px}#desk .deskActions{padding-bottom:max(9px,env(safe-area-inset-bottom))}}
 
 #aiBox{padding:16px;margin:14px 0;background:#0d2234;border-left:3px solid #53e6ed}#aiText{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin:16px 0;border-top:1px solid #25465d;padding-top:12px}#aiText strong{color:#53e6ed}#aiText p{margin:4px 0 12px}
+
+#aiText .aiChange{padding:12px 0;border-top:1px solid #264459}#aiText details{margin:8px 0 14px}#aiText summary{cursor:pointer;color:#a8cce4}#aiText details p{max-height:240px;overflow:auto;padding:10px;background:#081624}#aiText strong span{display:inline-block;font-size:12px;line-height:1.6;padding:0 7px;margin-right:9px;border:1px solid currentColor}#aiText .aiTag新增{color:#66ebbf}#aiText .aiTag更新{color:#ffca7e}#aiText .aiTag保留{color:#99aec1}
+
+.stepEdit>.aiTag新增{color:#66ebbf}.stepEdit>.aiTag更新{color:#ffca7e}
