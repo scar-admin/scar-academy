@@ -295,13 +295,14 @@
   function addPost(post={kind:kinds[0]}) {
     const row=document.createElement('div');row.className='edit-row';
     row.innerHTML=`<div class="grid"><label>类别<select>${options(kinds,post.kind)}</select></label><label>关联小队<select><option value="">不关联</option>${options([...new Set([...editedNames(),...(post.team?[post.team]:[])])],post.team)}</select></label></div>
-      <label>公告正文<textarea required maxlength="4000">${esc(post.text)}</textarea></label><label>联系人 QQ 尾号<input maxlength="4" pattern="[0-9]{4}" value="${esc(post.contact)}"></label><button type="button">移除本条</button>`;
+      <label>公告正文<textarea required maxlength="4000">${esc(post.text)}</textarea></label><div class="post-contact"><label>联系人学工号尾号<input maxlength="4" pattern="[0-9]{4}" value="${esc(post.contact)}"></label><button type="button">移除本条</button></div>`;
     row.querySelector('button').onclick=()=>row.remove();$('editPosts').append(row);
   }
   const teamRows=()=>[...$('editSquads').children];
   const editedNames=()=>teamRows().map(r=>r.querySelector('.team-name').value.trim()).filter(Boolean);
   function editTab(team){
     $('postPanel').hidden=team;$('teamPanel').hidden=!team;
+    $('adminBody').scrollTop=0;
     $('postTab').setAttribute('aria-pressed',!team);$('teamTab').setAttribute('aria-pressed',team);
   }
   $('postTab').onclick=()=>editTab(false);$('teamTab').onclick=()=>editTab(true);
@@ -358,7 +359,7 @@
     $('login').hidden=!revision;$('editor').hidden=true;$('admin').showModal();
   };
   $('admin').onclose=()=>{logout();$('login').reset();$('editor').hidden=true;};
-  $('cancelLogin').onclick=$('closeAdmin').onclick=()=>$('admin').close();
+  $('cancelEditor').onclick=$('cancelLogin').onclick=$('closeAdmin').onclick=()=>$('admin').close();
   $('login').onsubmit=async e=>{
     e.preventDefault();const btn=$('login').querySelector('button[type=submit]');btn.disabled=true;
     const body=JSON.stringify(Object.fromEntries(new FormData($('login'))));$('login').elements.password.value='';
@@ -375,7 +376,10 @@
     } catch(err){logout();$('message').textContent=err.message;}
     finally{btn.disabled=false;}
   };
-  $('addPost').onclick=()=>addPost();
+  $('addPost').onclick=()=>{
+    addPost();
+    $('editPosts').lastElementChild.querySelector('select').focus();
+  };
   $('parse').onclick=()=>{
     const posts=parsePosts($('raw').value);
     if(!posts.length){$('message').textContent='请先粘贴公告。';return;}

@@ -68,7 +68,7 @@ dialog::backdrop { background:#010613cc; backdrop-filter:blur(5px); }
   clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);
 }
 #admin:has(#login:not([hidden])) > .tools { position:absolute; top:12px; right:16px; margin:0; padding:0; }
-#admin:has(#login:not([hidden])) > .tools h2 { display:none; }
+#admin:has(#login:not([hidden])) .admin-title { display:none; }
 #admin:has(#login:not([hidden])) #closeAdmin { margin:0; padding:0; background:none; border:none; color:#94a3b8; font:24px/1.1 Arial,sans-serif; }
 #admin:has(#login:not([hidden])) #closeAdmin:hover { color:white; }
 #admin:has(#login:not([hidden])) #message { position:static; margin:12px 0 0; background:none; }
@@ -127,3 +127,48 @@ dialog button { margin:12px 0; }
 #rules p+p { padding-top:10px; border-top:1px solid var(--line); }
 #application ::placeholder, #profile select:has(option[value=""]:checked) { color:#95a9c2; opacity:1; }
 #profile option:not([value=""]) { color:var(--text-main); }
+
+/* 与称号维护一致：标题与操作区常驻，只有名录滚动。 */
+#admin[open]:has(#editor:not([hidden])) {
+  display:flex; flex-direction:column; padding:0; width:min(94vw,900px); height:90dvh;
+  background:#07101f; border:1px solid #347995; box-shadow:0 24px 90px #000b,0 0 32px #00d5ff13;
+  --gutter:clamp(12px,3vw,24px);
+}
+#admin:has(#editor:not([hidden])) > .tools {
+  flex:none; padding:14px var(--gutter); background:linear-gradient(110deg,#10344a,#081322 72%); border-bottom:1px solid #23556b;
+}
+.admin-title small { color:#5fe8fd; font:11px Consolas,monospace; letter-spacing:.16em; }
+.admin-title h2 { margin:3px 0 0; font-size:clamp(17px,3vw,23px); letter-spacing:.08em; }
+#admin:has(#editor:not([hidden])) #closeAdmin { margin:0; padding:0; width:38px; height:38px; font-size:22px; }
+#editor { display:flex; flex-direction:column; flex:1; min-height:0; }
+#editor button { margin:0; padding:9px 13px; font:600 13px/1.45 'Microsoft YaHei',sans-serif; letter-spacing:.04em; }
+.admin-tabs,.admin-actions { display:flex; align-items:center; gap:10px; flex:none; padding:12px var(--gutter); background:#091525; }
+.admin-tabs { border-bottom:1px solid #21384e; }
+.admin-tabs button { flex:1; }
+.admin-actions { border-top:1px solid #23556b; justify-content:flex-end; }
+.admin-actions small { color:#9db6cc; margin-right:auto; font-size:12px; }
+#editor .admin-actions button { clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%); padding-inline:20px; }
+#editor .primary { background:linear-gradient(135deg,#06b6d4,#2563eb); color:white; border-color:#67e8f9; }
+#editor .primary:hover { filter:brightness(1.2); }
+#adminBody { flex:1; overflow:auto; overscroll-behavior:contain; padding:16px var(--gutter); scrollbar-color:#26546c #081322; }
+#adminBody p { margin:0 0 10px; font-size:13px; }
+.admin-import { padding:12px 16px; background:#0d2032; border:1px dashed #286078; }
+.admin-import summary { cursor:pointer; color:#81e9ff; font-size:14px; }
+#editor .edit-row { background:linear-gradient(110deg,#0e2033,#091322); border-left:2px solid #27718b; padding:14px; }
+#editor .edit-row:focus-within { border-left-color:#52ebff; }
+#editor label { color:#a9c4dc; font-size:13px; margin:10px 0 0; }
+#editor .edit-row > :first-child:is(label),#editPosts .grid label { margin-top:0; }
+#editor :is(input:not([type=checkbox]),select,textarea) { background:#080f1b; color:#e8f7ff; border-color:#274459; padding:8px 10px; margin-top:5px; }
+#editor #teamName { flex:1; margin:0; }
+.post-contact { display:flex; justify-content:space-between; align-items:flex-end; gap:8px; }
+.post-contact label { width:min(50%,190px); }
+#editor .edit-row button { color:#ffadb2; border-color:#803d4c; background:#281725; margin-top:10px; }
+#editor .edit-row button:hover { background:#512333; }
+#editor #addPost { width:100%; border-style:dashed; }
+#editor:not([hidden]) + #message { margin:0; padding:6px var(--gutter); font-size:13px; }
+@media(max-width:580px),(max-height:520px){
+  .admin-actions small { display:none; }
+  #admin:has(#editor:not([hidden])) > .tools,.admin-tabs,.admin-actions { padding-block:7px; }
+  #editor button { padding:7px 9px; font-size:12px; }
+  #editor .edit-row { padding:10px; }
+}

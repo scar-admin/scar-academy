@@ -95,7 +95,7 @@
 <dialog id="board" aria-label="校园特招墙"><div class="tools"><h2><em>✦</em> 校园特招墙</h2><button id="closeBoard">返回登记 ×</button></div><p>想挂特招？请到招生办找「神秘打灰人」。找搭档不代表小队有空缺，入队前请先联系队长。</p>
 <div id="filters" class="tools"></div><div id="posts"></div><p id="boardState" role="status"></p></dialog>
 <dialog id="atlasPicker" aria-labelledby="pickerTitle"><div class="tools"><strong id="pickerTitle"></strong><button id="closeMap">返回登记 ×</button></div><div id="mapChoices"></div><iframe title="入学选取地图" id="mapFrame"></iframe></dialog>
-<dialog id="admin" aria-label="特招管理"><div class="tools"><h2>特招管理</h2><button id="closeAdmin" aria-label="关闭">×</button></div>
+<dialog id="admin" aria-label="特招管理"><div class="tools"><div class="admin-title"><small>SCAR // RECRUITMENT</small><h2>特招管理</h2></div><button id="closeAdmin" aria-label="关闭">×</button></div>
 <form id="login" method="dialog">
   <div class="modal-tag">SECURITY CLEARANCE // ADMIN</div>
   <h3>管理员身份验证</h3>
@@ -107,8 +107,34 @@
     <button type="submit" class="primary">验证并进入</button>
   </div>
 </form>
-<form id="editor" hidden><p>保存后所有访客可见。仅填写允许公开的内容，不要粘贴完整 QQ 号。</p>
-<div class="tools"><button type="button" id="postTab">特招墙公告</button><button type="button" id="teamTab">小队名录</button></div><div id="postPanel"><label>特招墙公告<textarea id="raw" rows="8" placeholder="直接粘贴带 1、2、 的公告，或每条之间留一个空行。"></textarea></label><button type="button" id="parse">整理并预览</button><p>预览后可修正类别、内容和关联小队。仅「小队招募」会影响招募状态。重新整理会替换下方卡片。</p><div id="editPosts"></div><button id="addPost" type="button">＋ 添加一条</button>
-</div><div id="teamPanel" hidden><h3>小队信息</h3><p>活动情况由管理员填写，不根据队员人数推测。招募状态默认跟随特招墙。</p><p>可补录未入档的小队或队长，仅用于登记页，不影响学员档案。</p><div class="tools"><input type="text" id="teamName" placeholder="补录小队名称。" aria-label="补录小队名称"><button type="button" id="addTeam">＋ 补录小队</button></div><div id="editSquads"></div></div><button class="primary">保存到云端</button></form><p role="alert" id="message"></p></dialog>
+<form id="editor" hidden>
+  <div class="admin-tabs">
+    <button type="button" id="postTab">特招墙公告</button>
+    <button type="button" id="teamTab">小队名录</button>
+  </div>
+  <div id="adminBody">
+    <div id="postPanel">
+      <details class="admin-import">
+        <summary>批量导入公告</summary>
+        <textarea id="raw" aria-label="特招墙公告" rows="5" placeholder="直接粘贴带 1、2、 的公告，或每条之间留一个空行。"></textarea>
+        <p>整理后可修改类别、正文和关联小队。仅「小队招募」影响招募状态。</p>
+        <button type="button" id="parse">整理并预览</button>
+      </details>
+      <div id="editPosts"></div>
+      <button id="addPost" type="button">＋ 添加一条</button>
+    </div>
+    <div id="teamPanel" hidden>
+      <p>活跃度由招生办维护，招募状态默认跟随特招墙。补录小队或队长不影响学员档案。</p>
+      <div class="tools"><input type="text" id="teamName" placeholder="补录小队名称。" aria-label="补录小队名称"><button type="button" id="addTeam">＋ 补录小队</button></div>
+      <div id="editSquads"></div>
+    </div>
+  </div>
+  <div class="admin-actions">
+    <small>保存后公开展示，仅填写学工号末四位。</small>
+    <button type="button" id="cancelEditor">取消</button>
+    <button type="submit" class="primary">保存到云端</button>
+  </div>
+</form>
+<p role="alert" id="message"></p></dialog>
 <script src="map-data.js"></script><script src="world-data.js"></script><script src="academy-config.js"></script><script src="recruitment-data.js"></script><script src="enroll-docx.js"></script><script src="enroll.js"></script>
 </body></html>
