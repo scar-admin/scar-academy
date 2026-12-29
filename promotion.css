@@ -1,9 +1,10 @@
 .home-footer { min-height:66px; padding-block:24px; }
-#certEntry,#openHonors,.cert button,.cert input,.cert select {
+#enrollEntry,#certEntry,#openHonors,.cert button,.cert input,.cert select {
   font:600 13px/1.45 'Microsoft YaHei',sans-serif; letter-spacing:.04em; cursor:pointer;
   color:#aaf6ff; background:#0a2031; border:1px solid #23647b; padding:9px 13px; min-width:0;
 }
-#certEntry { display:flex; align-items:center; gap:10px; position:absolute; right:24px; bottom:12px;
+.home-actions { display:flex; gap:10px; position:absolute; right:24px; bottom:12px; }
+#certEntry,#enrollEntry { display:flex; align-items:center; gap:10px;
   background:linear-gradient(110deg,#0b4456,#081629); border-color:#17c6e6; letter-spacing:.14em;
   clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px); }
 #openHonors { flex:none; color:#ffdb8a; border-color:#cf9e48; background:#221f22; }
@@ -70,9 +71,14 @@
 .award-choice select[hidden] { display:none; }
 .cert label { display:inline-flex; align-items:center; gap:8px; padding:6px 12px 6px 0; }
 .title-row { display:grid; grid-template-columns:100px 1fr 86px 40px; gap:6px; margin:6px 0; }
-@media(max-width:950px) {
+#enrollEntry { text-decoration:none; color:#ffe5a0; border-color:#deaf54; background:linear-gradient(110deg,#49351d,#141628); }
+#enrollEntry:hover { color:#17131a; background:#ffdc88; }
+@media(max-width:1220px) {
   .home-footer { padding:10px 14px 66px; }
-  #certEntry { right:14px; }
+  .home-actions { right:14px; }
+}
+@media(max-width:420px) {
+  #certEntry,#enrollEntry { padding:8px; letter-spacing:0; gap:4px; font-size:12px; }
 }
 @media(max-width:785px) {
   .cert header,.cert-body,.cert-foot { padding:12px; }

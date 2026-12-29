@@ -27,6 +27,8 @@ html, body {
 }
 
 .hidden { display: none !important; }
+.enroll-map .map-hud, .enroll-map .filter-tabs, .enroll-map .intel-open { display:none!important; }
+.enroll-map .dimmed, .enroll-map [data-related] { display:none!important; }
 
 /* 顶部 HUD */
 .map-hud {

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>入学登记 // 斯卡尔学院</title>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg" />
+<link rel="stylesheet" href="home.css"><link rel="stylesheet" href="enroll.css">
+</head>
+<body>
+<div class="bg-grid"></div><div class="bg-glow bg-glow-1"></div>
+<header class="home-hud">
+    <div class="hud-brand">
+      <a href="index.html" class="brand-link" title="返回斯卡尔学院电子信息系统首页">
+        <div class="brand-emblem">
+          <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="50,4 90,27 90,73 50,96 10,73 10,27" stroke="#00e5ff" stroke-width="2.6" fill="rgba(6, 13, 28, 0.85)" />
+            <polygon points="50,11 84,30.5 84,69.5 50,89 16,69.5 16,30.5" stroke="rgba(0,229,255,0.35)" stroke-width="1.2" fill="rgba(10,16,30,0.9)" />
+            <path d="M52 18 L43 37 L56 44 L41 64 L54 71 L47 84 L38 69 L47 56 L36 47 L46 31 Z" fill="#03050a" stroke="rgba(168,85,247,0.75)" stroke-width="1.6" stroke-linejoin="round" />
+            <path d="M50 22 L45 36 L53 45 L44 63 L50 78" stroke="rgba(239,68,68,0.45)" stroke-width="1.4" stroke-dasharray="2 2" />
+            <g stroke="#fbbf24" stroke-linecap="round" stroke-linejoin="round" filter="url(#goldGlowStory)">
+              <line x1="25" y1="25" x2="74" y2="74" stroke-width="3.6" />
+              <line x1="29" y1="39" x2="39" y2="29" stroke-width="3" />
+              <circle cx="24" cy="24" r="2.6" fill="#fef08a" stroke="none" />
+              <line x1="75" y1="25" x2="26" y2="74" stroke-width="3.6" />
+              <line x1="71" y1="39" x2="61" y2="29" stroke-width="3" />
+              <circle cx="76" cy="24" r="2.6" fill="#fef08a" stroke="none" />
+            </g>
+            <defs>
+              <filter id="goldGlowStory" x="0" y="0" width="100" height="100" filterUnits="userSpaceOnUse">
+                <feDropShadow dx="0" dy="0" stdDeviation="2.5" flood-color="#fbbf24" flood-opacity="0.75" />
+              </filter>
+            </defs>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-sub">SCAR ACADEMY // ADMISSIONS</div>
+          <h1 class="brand-title">斯卡尔学院入学登记</h1>
+        </div>
+      </a>
+    </div>
+
+    <div class="hud-actions">
+      <button id="manage" class="hud-btn">特招管理</button>
+      <a href="index.html" class="hud-btn" title="返回系统首页">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 10.5L12 3l9 7.5" />
+          <path d="M5 9.5V20h14V9.5" />
+        </svg>
+        <span>首页</span>
+      </a>
+    </div>
+  </header>
+<main>
+<div class="intro"><p>欢迎来到斯卡尔学院。请填写入学档案，导出文档后交至招生办审核。离开前记得导出，登记处不留存你的资料。</p><a href="https://docs.qq.com/doc/DZEhaZVRERVhJdFVB?nlc=1" target="_blank" rel="noopener noreferrer">填写纸质版档案 ↗</a></div>
+<nav><a href="#profile">01　身份</a><a href="#team">02　小队</a><a href="#story">03　履历</a><a href="#ability">04　能力</a><button id="openBoard" type="button">特招墙</button></nav>
+<form id="application" method="post" action="about:blank">
+<section id="profile"><h2><em>01</em> 身份档案 <small>IDENTITY</small></h2>
+<div class="grid">
+<div><div class="field-head"><label for="code">代号</label></div><input id="code" name="code" required placeholder="尽量别超过六个字。"></div><label>姓名<input name="fullname" required placeholder="符合出身即可。"></label>
+<div><label for="origin">出身</label><div class="pick"><select name="origin" id="origin" required></select><button type="button" data-map="origin">世界地图 ↗</button></div>
+<input name="customOrigin" aria-label="自定义出身" placeholder="填写其他国家、地区或势力。" hidden disabled required></div>
+<label>性别（男/女）<select name="gender" required><option value="">请选择</option><option>男</option><option>女</option></select></label>
+<label>年龄<input type="number" id="age" name="age" min="16" max="50" step="1" inputmode="numeric" required placeholder="请填写 16 至 50 周岁。"></label><label>年级<select name="grade"><option>一年级</option><option>二年级</option><option>三年级</option><option>四年级</option></select></label>
+<div><label for="major">主修学院</label><div class="pick"><select name="major" id="major" required></select><button type="button" data-map="major">学院地图 ↗</button></div></div>
+<label>主修专业<select name="subject" required></select></label>
+<div><label for="minor">辅修学院</label><div class="pick"><select name="minor" id="minor"></select><button type="button" data-map="minor">学院地图 ↗</button></div></div>
+<label>辅修专业<select name="minorSubject"></select></label>
+<div><div class="field-head"><label for="rank">愈痕者认证</label><button type="button" data-rule="愈痕者认证">!</button></div><select name="rank" id="rank"><option>RS</option><option>BE</option><option>RE</option><option>NE</option></select><p id="rankTip" hidden>NE级严审，要求毫无问题地一次过审。</p></div>
+</div></section>
+<section id="team"><h2><em>02</em> 小队意向 <button type="button" data-rule="小队">!</button><small>SQUADS</small></h2>
+<div class="tabs"><label><input type="radio" name="mode" value="join" checked>加入已有小队</label><label><input type="radio" name="mode" value="new">自建小队</label><label><input type="radio" name="mode" value="solo">暂无小队</label></div>
+<fieldset id="join"><p>请先联系队长，征得同意后再登记入队意向。没有挂特招的小队也可以问问。名录只公布学工号末四位，找不到队长时请向招生办咨询。</p>
+<div class="tools"><input id="search" type="search" aria-label="搜索小队" placeholder="搜索队名、队长或招募关键词。"><label><input type="checkbox" id="only">只看招募中</label></div>
+<p id="squadStatus" role="status">正在读取学院小队…</p><div id="squads"></div>
+<div id="selection" class="note">请选择意向小队</div><label><input type="checkbox" id="contacted" required>我已联系队长并征得同意</label></fieldset>
+<fieldset id="new" hidden disabled><p>第一步，想一个好听的名字。第二步，去招人！不用另填建队申请表，这里只登记建队意向。</p><label>拟建小队名称<input name="newName" required maxlength="60"></label></fieldset>
+<fieldset id="solo" hidden disabled><p>若尚未加入小队，请在个人履历中交代原因和经过。填写在下方的内容会一并记入履历。</p><label>暂无小队的缘由（已写入履历可略）<textarea name="reason"></textarea></label></fieldset>
+</section>
+<section id="story"><h2><em>03</em> 个人档案 <small>PROFILE</small></h2>
+<div class="field-head"><label for="personality">性格</label></div><textarea id="personality" name="personality" rows="3" required placeholder="字数20+，大部分不禁，但是不要说喜欢什么讨厌什么。如果你觉得双重人格很劲的话请将字数翻三倍。"></textarea>
+<div class="grid"><div><div class="field-head"><label for="looks">外貌</label></div><textarea id="looks" name="looks" rows="5" required placeholder="字数30+，白描即可，可以有适当的三视或修饰，但是不要控感，例如“令人不由得怜惜”和“令人很容易心生好感”之类的。需要明确一下象征着愈痕者身份的疤痕位于身上何处。"></textarea></div><label>衣着<textarea name="clothes" required placeholder="字数20+，别破坏公序良俗即可。"></textarea></label></div>
+<label>疤痕位置（已写入外貌可略）<input name="scar"></label>
+<div class="references"><div class="tools"><label class="upload">＋ 添加形象参考图<input type="file" id="image" accept="image/*" multiple></label><label>文档插图位置<select name="placement"><option value="inline">外貌与衣着之后</option><option value="end">文档末尾</option></select></label></div>
+<p id="photoInfo" role="status">可分次附上多张参考图，按添加顺序编入档案。</p><div id="preview"></div></div>
+<label>喜恶<textarea name="likes" placeholder="在这里写你喜欢什么和讨厌什么吧。"></textarea></label>
+<div class="field-head"><label for="history">个人履历</label><button type="button" data-rule="背景">注意事项</button><small id="wordCount">0 字</small></div><textarea id="history" name="history" rows="13" required placeholder="可自由分段填写，超出文本域范围时自动展开。"></textarea></section>
+<section id="ability"><h2><em>04</em> 能力与装备 <small>ABILITIES</small></h2>
+<div class="field-head"><label for="skills">普通能力</label></div><textarea id="skills" name="skills" rows="4" placeholder="例如开车、枪法、剑术、格斗术、枪支保养等实用技能和唱歌、跳舞、厨艺甚至打游戏打的很好之类的日常技能均可写在此处，不过别写太多，不超过五个。每项可另起多段描述。"></textarea>
+<div class="field-head"><label for="power">特殊能力</label></div><input id="power" name="power" required placeholder="填写能力名称。"><label>能力描述<textarea name="effect" required rows="6" placeholder="禁止因果概念之类的超模能力，禁止出现绝对性字眼，如“不能”“绝对”“必然”“无法”等，禁止强控。不用把数值填的太明确，不用写持续时间和冷却CD等，只要写表现形式和应用方法即可，具体对戏时互相商议，群戏时依靠管理组口胡心判。注意，每个人设只能有一种特殊能力，你可以开发出多种不同的用法，但究其根本还是同一个能力。"></textarea></label>
+
+<div id="weapons"></div><div class="field-head"><label for="extra">备注</label></div><textarea id="extra" name="extra" rows="6" placeholder="众所周知，备注就是用来丢任何你想写但又不知道写到什么地方去的东西的。主要是对于部分人设塑造细节的补充或者一些有趣的小设定，也别塞一堆比你整个人设还长的对话。"></textarea></section>
+<div class="submit"><div><strong>准备送审</strong><p id="result" role="status">请将导出的入学档案交至招生办。此处仅生成文档，不会自动送审。</p></div><button class="primary" id="download">导出入学档案 .docx ↓</button></div>
+</form></main>
+<dialog id="rules" aria-labelledby="ruleTitle"><div class="tools"><h2 id="ruleTitle"></h2><form method="dialog"><button aria-label="关闭说明" autofocus>关闭 ×</button></form></div><div id="ruleBody"></div></dialog>
+<dialog id="board" aria-label="校园特招墙"><div class="tools"><h2><em>✦</em> 校园特招墙</h2><button id="closeBoard">返回登记 ×</button></div><p>想挂特招？请到招生办找「神秘打灰人」。找搭档不代表小队有空缺，入队前请先联系队长。</p>
+<div id="filters" class="tools"></div><div id="posts"></div><p id="boardState" role="status"></p></dialog>
+<dialog id="atlasPicker" aria-labelledby="pickerTitle"><div class="tools"><strong id="pickerTitle"></strong><button id="closeMap">返回登记 ×</button></div><div id="mapChoices"></div><iframe title="入学选取地图" id="mapFrame"></iframe></dialog>
+<dialog id="admin"><div class="tools"><h2>特招管理</h2><button id="closeAdmin" aria-label="关闭">×</button></div>
+<form id="login" method="dialog"><label>管理员邮箱<input name="email" type="email" autocomplete="username" required></label><label>管理员密码<input name="password" type="password" autocomplete="current-password" required></label><button class="primary">验证并进入</button></form>
+<form id="editor" hidden><p>保存后所有访客可见。仅填写允许公开的内容，不要粘贴完整 QQ 号。</p>
+<div class="tools"><button type="button" id="postTab">特招墙公告</button><button type="button" id="teamTab">小队名录</button></div><div id="postPanel"><label>特招墙公告<textarea id="raw" rows="8" placeholder="直接粘贴带 1、2、 的公告，或每条之间留一个空行。"></textarea></label><button type="button" id="parse">整理并预览</button><p>预览后可修正类别、内容和关联小队。仅「小队招募」会影响招募状态。重新整理会替换下方卡片。</p><div id="editPosts"></div><button id="addPost" type="button">＋ 添加一条</button>
+</div><div id="teamPanel" hidden><h3>小队信息</h3><p>活动情况由管理员填写，不根据队员人数推测。招募状态默认跟随特招墙。</p><p>可补录未入档的小队或队长，仅用于登记页，不影响学员档案。</p><div class="tools"><input type="text" id="teamName" placeholder="补录小队名称。" aria-label="补录小队名称"><button type="button" id="addTeam">＋ 补录小队</button></div><div id="editSquads"></div></div><button class="primary">保存到云端</button></form><p role="alert" id="message"></p></dialog>
+<script src="map-data.js"></script><script src="world-data.js"></script><script src="academy-config.js"></script><script src="recruitment-data.js"></script><script src="enroll-docx.js"></script><script src="enroll.js"></script>
+</body></html>

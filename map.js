@@ -11,7 +11,7 @@
   window.SCAR_ACTIVE_VIEW ||= 'campus';
   let activeId = null;
   let isFocused = false;
-  let activeCat = 'all';
+  let activeCat = window.enrollPick ? 'academy' : 'all';
   let showLabels = true;
   let showShuttle = true;
   let xrayMode = false;
@@ -682,6 +682,7 @@
     }
 
     document.getElementById('drawerBody').innerHTML = html;
+    window.offerChoice?.(lm);
     detailDrawer.classList.remove('hidden');
 
     const drawerXrayBtn = document.getElementById('drawerXrayBtn');
@@ -761,7 +762,7 @@
 
   function selectLandmark(id) {
     const lm = DATA.find(d => d.id === id);
-    if (!lm) return;
+    if (!lm || (window.enrollPick && lm.cat !== 'academy')) return;
     activeId = id;
     isFocused = true;
     Object.keys(pinEls).forEach(k => pinEls[k].classList.toggle('active', k === id));

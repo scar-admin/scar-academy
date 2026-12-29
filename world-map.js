@@ -303,6 +303,7 @@
       html += `<button class="drawer-action-btn" data-related="${related.id}">查看${fac ? '官方机构' : '所属国家'} · ${related.name} ›</button>`;
     }
     byId('drawerBody').innerHTML = html;
+    window.offerChoice?.(node);
     const open = detailDrawer.querySelector('.intel-open');
     if (open) open.onclick = () => { loadIntel(); reader.showModal(); };
     detailDrawer.scrollTop = 0;
@@ -326,6 +327,7 @@
     document.querySelectorAll('[data-record]').forEach(el=>el.classList.toggle('active',el.dataset.record===selected?.id));
   }
   function select(n,focus=false) {
+    if (window.enrollPick && n?.cat!=='nation') return;
     selected=n;
     if (innerWidth<1100) collapse(true);
     openWorldDetailDrawer(n);
@@ -386,7 +388,7 @@
     collapse(world?innerWidth<1100:campusCollapsed);
     if (world) {
       if (!map) buildMap();
-      filter='all';
+      filter=window.enrollPick==='origin'?'nation':'all';
       tabs.innerHTML=Object.entries(filters).map(([key,title])=>`<button class="filter-tab ${key==='all'?'active':''}" data-wcat="${key}">${title}</button>`).join('');
       sidebarList();draw();
     } else {

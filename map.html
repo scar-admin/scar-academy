@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>斯卡尔学院地图 // SCAR ACADEMY MAP</title>
+  <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg" />
   <style>html,body{background:#050810;}</style>
   <link rel="stylesheet" href="map.css" />
 </head>
@@ -170,9 +171,31 @@
   <script src="map-data.js"></script>
   <script src="world-data.js"></script>
   <script src="world-land.js"></script>
+  <script>
+    const pick = new URLSearchParams(location.search).get('pick');
+    if (parent !== window && ['origin','major','minor'].includes(pick)) {
+      document.body.classList.add('enroll-map');
+      window.enrollPick = pick;
+      window.offerChoice = node => {
+        const host = document.getElementById('drawerBody');
+        const choices = pick === 'origin' ? [node.name] : node.majors;
+        if (!choices) return;
+        const group = document.createElement('div');
+        for (const value of choices) {
+          const btn = document.createElement('button');
+          btn.className = 'drawer-action-btn';
+          btn.textContent = (pick === 'origin' ? '选择出身：' : pick === 'major' ? '主修：' : '辅修：') + value + ' ↗';
+          btn.onclick = () => parent.postMessage({type:'scar-choice',pick,id:node.id,value}, location.protocol==='file:'?'*':location.origin);
+          group.append(btn);
+        }
+        host.prepend(group);
+      };
+    }
+  </script>
   <script src="world-map.js"></script>
   <script>
     (function () {
+      if (window.enrollPick === 'origin') return;
       var threeCdns = [
         'https://unpkg.com/three@0.147.0/build/three.min.js',
         'https://fastly.jsdelivr.net/npm/three@0.147.0/build/three.min.js',
