@@ -47,13 +47,18 @@
   f.origin.onchange=syncOrigin;
   window.addEventListener('pageshow',syncOrigin);
   const subjectFor=key=>key==='major'?f.subject:f.minorSubject;
+  function validateSubjects(){
+    const duplicate=f.minor.value && f.subject.value && f.subject.value===f.minorSubject.value;
+    f.minorSubject.setCustomValidity(duplicate?'主修和辅修可以在同一学院，但专业不能相同。':'');
+  }
   function subjects(key,choice='') {
     const school=schools.find(t=>t.college===f[key].value);
     const field=subjectFor(key);
     field.innerHTML='<option value="">'+(school?'请选择专业':'—')+'</option>'+options(school?.majors||[],choice);
-    field.disabled=!school;field.required=!!school;f.minor.setCustomValidity('');
+    field.disabled=!school;field.required=!!school;validateSubjects();
   }
   for(const key of ['major','minor']){subjects(key);f[key].onchange=()=>subjects(key);}
+  f.subject.onchange=f.minorSubject.onchange=validateSubjects;
   $('openBoard').onclick=()=>$('board').showModal();
   $('closeBoard').onclick=()=>$('board').close();
   const picker=$('atlasPicker'), frame=$('mapFrame');
@@ -220,7 +225,7 @@
     if(e.target.name)dirty=true;
     if(e.target.tagName==='TEXTAREA')resize(e.target);
     e.target.setCustomValidity('');
-    if(e.target===f.major) f.minor.setCustomValidity('');
+    if(e.target===f.subject || e.target===f.minorSubject)validateSubjects();
   };
   window.addEventListener('beforeunload',e=>{if(dirty){e.preventDefault();e.returnValue='';}});
   $('image').onchange=async e=>{
@@ -258,10 +263,11 @@
     for(const el of form.querySelectorAll('input[required]:not(:disabled),textarea[required]:not(:disabled)')) {
       if(el.name && values[el.name].replace(/\s/g,'').length<Math.max(1,el.minLength))return fail(el,'请填写完整，空白不计入字数。');
     }
-    if(values.minor===values.major)return fail(f.minor,'主修和辅修不能相同。');
+    validateSubjects();
+    if(!f.minorSubject.reportValidity())return;
     if(values.mode==='join' && !selected)return fail($('contacted'),'请先选定小队。');
     if(values.mode==='new'&&directory.some(t=>norm(t.name)===norm(values.newName)))return fail(f.newName,'已有同名小队，请另取队名。');
-    const squad=values.mode==='join'?selected:values.mode==='new'?`${values.newName}（拟建 · 队长）`:'暂无';
+    const squad=values.mode==='join'?selected:values.mode==='new'?values.newName:'暂无';
     const gear=[];
     for(const [key,title] of weapons){
       for(const row of $(key).children){
