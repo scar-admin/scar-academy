@@ -59,3 +59,5 @@ body:has(#desk[open]){overflow:hidden}
 #aiText .aiChange{padding:12px 0;border-top:1px solid #264459}#aiText details{margin:8px 0 14px}#aiText summary{cursor:pointer;color:#a8cce4}#aiText details p{max-height:240px;overflow:auto;padding:10px;background:#081624}#aiText strong span{display:inline-block;font-size:12px;line-height:1.6;padding:0 7px;margin-right:9px;border:1px solid currentColor}#aiText .aiTag新增{color:#66ebbf}#aiText .aiTag更新{color:#ffca7e}#aiText .aiTag保留{color:#99aec1}
 
 .stepEdit>.aiTag新增{color:#66ebbf}.stepEdit>.aiTag更新{color:#ffca7e}
+
+#moves{margin-top:24px}.moveRow{display:grid;grid-template-columns:minmax(140px,22%) 1fr;gap:16px;align-items:center;padding:14px 0;border-top:1px solid #234154;overflow-wrap:anywhere}.moveRow p{margin:0;line-height:1.8}.moveRow img{flex-shrink:0}#cutoff{max-width:100%}#aiBox label{min-width:0}#roundHint{color:#8ecfdc}@media(max-width:580px){.moveRow{grid-template-columns:1fr;gap:6px}}

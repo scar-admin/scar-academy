@@ -1,9 +1,9 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>行动报告 · 斯卡尔学院</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="operation.css?v=ai3"></head>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>行动报告 · 斯卡尔学院</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="operation.css?v=round1"></head>
 <body><header><div><a class="brand" href="index.html"><img src="favicon.svg" alt=""><span><small>SCAR　/　FIELD INTELLIGENCE</small>斯卡尔学院行动报告</span></a><nav><button id="maintain">行动报告工作台</button><a href="index.html">⌂ 首页</a></nav></div></header>
 <main><section id="hero"><canvas id="art" aria-hidden="true"></canvas><div class="veil"></div><div class="caption"><small id="phase">SCAR　//　MISSION LOG</small><h1 id="title">行动报告</h1><p id="location"></p></div><span id="artLabel"></span></section>
 <div id="stamp" role="status"></div>
 <div id="content" hidden><section class="intel"><h2>任务简报 <small>01 / BRIEF</small></h2><div id="story"></div></section>
-<div id="battle"></div></div>
+<div id="battle"></div><section id="moves" class="intel" hidden></section></div>
 <footer>SCAR ACADEMY　 //　 OPERATIONS DIVISION</footer></main>
 <dialog id="desk" aria-label="行动报告工作台">
 <div class="heading"><h2>行动报告工作台 <small>COMMAND</small></h2><nav><button id="close" aria-label="关闭工作台">×</button></nav></div>
@@ -47,7 +47,9 @@
 </section>
 <section id="analysisPane" class="deskPane" hidden>
 <h3>分析进度</h3><p id="marker"></p><section id="aiBox"><h3>行动简报 · DeepSeek V4 Pro</h3>
-<p>只读取本期已入库的主持记录。续写参考已保存的简报与分队战况，重整从头梳理。可单独选择是否采纳分队。按次请求、按用量计费，不自动发布。</p>
+<p>默认读取本期主持记录。续写参考已保存的简报与分队战况，重整从头梳理。可单独选择是否采纳分队。按次请求、按用量计费，不自动发布。</p>
+<label>上次判定 · 默认最新主持正文，若最后是补充说明或闲聊请改选<select id="cutoff"></select></label>
+<label><input id="includeMoves" type="checkbox"> 同时整理本轮玩家行动 · 仅在已获授权时勾选</label><p id="roundHint"></p>
 <nav><button class="primary" id="cloudNew">云端续写新增</button><button id="cloudAll">云端重整本期</button><button id="jump">查看简报</button></nav>
 
 <button id="aiStop" hidden>停止等待</button><div id="aiPreview" hidden><div id="aiText"></div><nav><button class="primary" id="aiApply">采纳并保存私有草稿</button><button id="aiDrop">舍弃</button></nav></div></section>
@@ -63,12 +65,13 @@
 <button id="draw">重绘并预览</button></details>
 <label>任务起因<textarea id="origin"></textarea></label><h3>行动经过</h3><div id="steps"></div><button id="append">＋ 追加行动节点</button><hr><label>当前局势<textarea id="now"></textarea></label><label>行动建议<textarea id="next"></textarea></label>
 
+<label>本轮已采取行动 · 每行：角色代号｜行动内容<textarea id="moveRows" rows="5"></textarea></label>
 <details class="disclosure"><summary>版本管理 · 恢复或撤下</summary><nav><button id="restore">载入已发布版本</button><button id="hide">撤下公开报告</button></nav></details>
 </section>
 <section id="teamsPane" class="deskPane" hidden><h3>独立场景与分队</h3><p>选择要编辑的队伍。各队的成员、伤势与对手单独保存。</p><nav id="tabs"></nav><nav><button id="addTeam">＋ 新分队</button><button id="removeTeam">移除此队</button></nav><label>场景 / 队名<input id="teamName" placeholder="单一战场可留空"></label><label>本队成员 · 用顿号分隔<input id="members"></label><label>本队局势与指令<textarea id="orders"></textarea></label><label><input id="combat" type="checkbox"> 战斗轮</label><label>我方异常 · 每行：角色｜状态<textarea id="hurt"></textarea></label><div id="combatOptions"><button id="suggest">提取最近状态</button><div id="intelHints"></div><label>交手关系 · 每行：我方（顿号分隔）｜敌方｜伤势｜当前威胁或应对<textarea rows="7" id="pairs"></textarea></label></div></section>
 </div>
 <div class="deskActions"><button id="clearDraft">清空草稿</button><div><button id="store">保存草稿</button><button id="preview">预览</button><button class="primary" id="publish">核准发布</button></div></div>
 </div></dialog>
-<script src="academy-config.js"></script><script src="avatar.js"></script><script src="operation-art.js"></script><script src="operation.js?v=teams1"></script><script src="operation-flow.js"></script><script src="operation-ai.js?v=teams1"></script><script src="operation-cloud.js?v=teams1"></script></body></html>
+<script src="academy-config.js"></script><script src="avatar.js"></script><script src="operation-art.js"></script><script src="operation.js?v=round2"></script><script src="operation-flow.js?v=round1"></script><script src="operation-ai.js?v=round1"></script><script src="operation-cloud.js?v=round2"></script></body></html>
 
 

@@ -1,6 +1,6 @@
 'use strict';
 const $=id=>document.getElementById(id), fields=['stage','where','settled','origin','now','next'];
-const blank=()=>({format:'scar-field-1',scene:'auto',title:'',steps:[],teams:[],seed:177,combat:false,pairs:[],hurt:[],...Object.fromEntries(fields.map(k=>[k,'']))});
+const blank=()=>({format:'scar-field-1',scene:'auto',title:'',moves:[],steps:[],teams:[],seed:177,combat:false,pairs:[],hurt:[],...Object.fromEntries(fields.map(k=>[k,'']))});
 let current=blank(),previewing=false,profiles,revision='',online=false;
 function node(tag,text,cls){const n=document.createElement(tag);n.textContent=text||'';if(cls)n.className=cls;return n}
 async function api(path,data,token){
@@ -18,7 +18,7 @@ function model(raw){
   if(!raw)return blank();let data;try{data=JSON.parse(raw)}catch{}
   if(data?.format!=='scar-field-1')return {...blank(),now:raw};
   const out=blank();for(const k of fields)out[k]=String(data[k]||'');
-  for(const [key,n] of [['pairs',4],['hurt',2]]){
+  for(const [key,n] of [['pairs',4],['hurt',2],['moves',2]]){
     if(!Array.isArray(data[key])||data[key].some(a=>!Array.isArray(a)||a.length!==n||a.some(v=>typeof v!=='string')))throw Error('请核对战况字段。');
     out[key]=data[key];
   }
@@ -55,6 +55,12 @@ function show(m,title,status){
     for(const [state,title,body,summary] of m.steps){const li=node('li','',state==='已完成'?'done':state==='进行中'?'active':'');li.append(node('em',state),node('strong',title));if(summary){const d=node('details');d.append(node('summary',summary),node('div',body));li.append(d)}else li.append(node('div',body));log.append(li)}
   }
   if(m.now||m.next)story.append(node('hr'));block('当前局势',m.now);block('行动建议',m.next,'order');
+  const moves=$('moves')||node('section','','intel');if(!moves.id){moves.id='moves';$('content').append(moves)}moves.replaceChildren();moves.hidden=!m.moves?.length;
+  if(m.moves?.length){
+    moves.append(node('h2','本轮已采取行动'));
+    for(const [name,text] of m.moves){const item=node('div','','moveRow');item.append(unit(name),node('p',text));moves.append(item)}
+    $('content').hidden=false;
+  }
   const area=$('battle');area.replaceChildren();const groups=teamList(m).filter(t=>t.combat||t.name||t.orders||t.members||t.hurt.length);area.hidden=!groups.length;
   if(!groups.length)return;
   const heading=node('h2',groups.length>1?'分队态势 ':'行动态势 ');heading.append(node('small','02 / CONTACT'));area.append(heading);
@@ -64,7 +70,7 @@ function show(m,title,status){
     if(t.members){const members=node('div','','side');for(const a of splitNames(t.members))members.append(unit(a));section.append(members)}
     if(t.orders)section.append(node('p',t.orders));
     if(t.combat)bar.append(node('b',new Set(t.pairs.map(a=>a[1])).size+' 名敌方目标'));
-    const wounds=node('div','','side');for(const [name,state] of t.hurt.filter(a=>abnormal(a[1]))){if(!wounds.childElementCount)wounds.append(node('small','我方异常'));const p=unit(name);p.append(badge(state));wounds.append(p)}section.append(wounds);
+    const wounds=node('div','','side');for(const [name,state] of t.hurt.filter(a=>abnormal(a[1]))){if(!wounds.childElementCount)wounds.append(node('small',t.combat?'我方异常':'上轮战斗结果 · 未恢复'));const p=unit(name);p.append(badge(state));wounds.append(p)}section.append(wounds);
     if(!t.combat)continue;
     for(const [names,target,state,threat] of t.pairs){
       const row=node('div','','duel'),a=node('div','','side'),b=node('div',target,'enemy');
@@ -104,6 +110,7 @@ function overview(){
     const d=node('details'),text=m.body.split('\n').map(l=>l.trim()).filter(l=>l&&!l.startsWith('@')).join(' ');
     d.append(node('summary',stamp(Date.parse(m.time))+'　'+text.slice(0,55)),node('div',m.body));$('sources').append(d);
   }
+  if(typeof refreshCutoff==='function')refreshCutoff();
   renderInbox();localSuggestions(notes);renderFlow();
   $('records').replaceChildren();
   for(const m of (pending.length?pending:rows).slice().reverse()){
@@ -112,16 +119,18 @@ function overview(){
   $('commit').hidden=$('discard').hidden=!pending.length;
 }
 function parseRows(id,n){return $(id).value.split('\n').filter(l=>l.trim()).map((l,i)=>{
-  const a=l.split(/[|｜]/).map(s=>s.trim());if(a.length!==n||!a[0]||!a[1])throw Error(`${id==='hurt'?'我方状态':'交手关系'}第 ${i+1} 行应有 ${n} 栏，用 ｜ 分隔。`);return a;
+  const a=l.split(/[|｜]/).map(s=>s.trim());if(a.length!==n||!a[0]||!a[1])throw Error(`${id==='hurt'?'我方状态':id==='moveRows'?'本轮行动':'交手关系'}第 ${i+1} 行应有 ${n} 栏，用 ｜ 分隔。`);return a;
 })}
 function readModel(){
   const m=blank();for(const k of fields)m[k]=$(k).value.trim();m.scene=$('scene').value;m.seed=seed;m.title=$('titleEdit').value.trim();
+  try{m.moves=parseRows('moveRows',2)}catch(e){openPane('briefPane');$('moveRows').focus();throw e}
   m.steps=[...$('steps').children].map(el=>[...el.querySelectorAll('select,input,textarea')].map(x=>x.value.trim()));
   if(m.steps.some(a=>!a[1])){openPane('briefPane');[...$('steps').querySelectorAll('header input')].find(i=>!i.value.trim())?.focus();throw Error('请填写行动节点标题。')}
   try{saveTeam()}catch(e){openPane('teamsPane');throw e}m.teams=structuredClone(teams);if(teams.length>1&&(new Set(teams.map(t=>t.name)).size!==teams.length||teams.some(t=>!t.name))){openPane('teamsPane');throw Error('请为每个独立场景填写不同名称。')}m.combat=m.teams.some(t=>t.combat);
   return m;
 }
 function fill(m){
+  $('moveRows').value=(m.moves||[]).map(a=>a.join('｜')).join('\n');
   for(const k of fields)$(k).value=m[k];$('scene').value=m.scene;seed=m.seed;$('titleEdit').value=m.title||run?.title||'';
   $('steps').replaceChildren();m.steps.forEach(addStep);teams=structuredClone(teamList(m));selectTeam(0);dirty=false;
 }
@@ -179,7 +188,7 @@ $('authCancel').onclick=$('authClose').onclick=$('close').onclick=()=>{
   $('desk').close();reset();$('maintain').focus({preventScroll:true});
   if(location.hash==='#desk')history.replaceState(null,'',location.pathname+location.search);
 };
-$('panel').oninput=e=>{if(!['useFormation','startAt','files','file','sent','author','bodyText'].includes(e.target.id))dirty=true;if(e.target.id==='combat')toggleCombat()};$('hosts').onchange=()=>{chosenNote='';overview()};
+$('panel').oninput=e=>{if(!['includeMoves','cutoff','useFormation','startAt','files','file','sent','author','bodyText'].includes(e.target.id))dirty=true;if(e.target.id==='combat')toggleCombat()};$('hosts').onchange=()=>{chosenNote='';overview()};
 $('sync').onclick=()=>task(()=>pull());$('listen').onclick=()=>task(async()=>{
   const pause=run.state==='recording';if(!confirm(pause?'暂停后的记录需要补录，确认？':'已取得主线群授权并确认开始接收新消息？'))return '已取消';
   await rpc(pause?'pause':'resume');return pull();
@@ -240,7 +249,7 @@ $('publish').onclick=()=>task(async()=>{
   checkPeriod();const m=readModel();if(!m.now.trim()){openPane('briefPane');$('now').focus();throw Error('请填写当前局势，或切换到「分析」生成草稿。')}
   const previous=model(run.report);if(previous.steps.length>m.steps.length&&!confirm('行动节点比上次定稿少。确认移除历史节点？'))return '未发布';
   const report=JSON.stringify(m);if(report.length>20000)throw Error('简报超过 20000 字符。');
-  if(!confirm('确认已核对伤势、阵营和隐私？将编辑区的简报和交战信息公开给所有访客。'))return '未发布';
+  if(!confirm('确认已核对伤势、阵营和隐私？将简报、交战信息和本轮行动公开给所有访客。'))return '未发布';
   const info=await rpc('info');if(info.report!==baseline){run.report=info.report;throw Error('定稿已在其他窗口变更，请先载入当前定稿并重新核对。')}
   await persist('publish',report);baseline=run.report=report;dirty=false;previewing=false;await refreshPublic(true);return '已发布。';
 });

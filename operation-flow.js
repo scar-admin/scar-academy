@@ -6,6 +6,7 @@ const displayTime=t=>t?stamp(Date.parse(t)):'暂无';
 const leftToRead=()=>rows.filter(r=>!processed.has(r.seq));
 function clearBatch(){missing=[];batchInfo=''}
 function resetFlow(){
+  if($('cutoff')){$('cutoff').replaceChildren();$('includeMoves').checked=false;$('roundHint').textContent='';delete $('cutoff').dataset.manual}
   clearAI();
   clearBatch();processed.clear();excluded=[];lastHost=lastSent='';autoValues={};
   $('hosts').value=$('hosts').defaultValue;
@@ -169,6 +170,7 @@ async function analyzeNew(){
   }
   if(!doc.stage)set('stage','调查进行中');
   if(!doc.next)set('next',doc.combat?'确认当前对手和队友状态，等待主持结算。':'核对本轮情报与尚未完成的任务。');
+  if(newer.length&&doc.moves.length&&confirm('有新的主持记录，清除上轮待判定行动？'))doc.moves=[];
   const previous=[processed,lastSent,lastHost,autoValues];
   processed=new Set([...processed,...fresh.map(m=>m.seq)]);lastSent=rows.at(-1)?.time||'';lastHost=all.at(-1)?.time||'';autoValues=generated;
   try{await persist('save',JSON.stringify(doc))}catch(e){[processed,lastSent,lastHost,autoValues]=previous;throw e}

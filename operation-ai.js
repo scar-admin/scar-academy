@@ -21,14 +21,14 @@ function parseAI(raw){
   const out={};
   for(const [k,label] of Object.entries(aiLabels))out[k]=text(data?.[k]??'', ['title','stage','where'].includes(k)?120:1200,label);
   if(!out.now)throw Error('缺少当前局势');
-  if(!Array.isArray(data.steps)||data.steps.length>8)throw Error('行动节点列表异常');
+  if(!Array.isArray(data.steps)||data.steps.length>16)throw Error('行动节点列表异常');
   out.steps=data.steps.map((step,i)=>{
     const [state,name,body]=Array.isArray(step)?step:[step?.state,step?.name,step?.body];
     const label='节点 '+(i+1),status=String(state).trim();
     if(!['已完成','进行中','待开启'].includes(status))throw Error(label+'状态不正确');
     const title=text(name,80,label+'标题'),detail=text(body,500,label+'经过');
     if(!title||!detail)throw Error(label+'缺少标题或经过');
-    return [status,title,detail,status==='已完成'&&detail.length>75?shorten(detail,70):''];
+    return [status,title,detail,''];
   });
   return out;
 }
@@ -87,7 +87,7 @@ $('aiApply').onclick=()=>task(async()=>{
   if(!confirm((full?'替换本期简报文字及经过？':'保存本轮增补和状态更新？')+'\n'+scope+'仅保存私有草稿。'))return '未保存';
   const saved=selected?{...doc,teams:selected.teams,combat:selected.teams.some(t=>t.combat),steps:[...doc.steps,...selected.history]}:doc;
   const previous=[processed,lastSent,lastHost,autoValues];
-  processed=new Set([...processed,...fresh.map(m=>m.seq)]);lastSent=sent;lastHost=host;autoValues={settled:doc.settled};
+  processed=new Set([...processed,...fresh.map(m=>m.seq)]);lastSent=sent;lastHost=host;autoValues={...(aiDraft.movesOnly?autoValues:{settled:doc.settled}),round:aiDraft.round||autoValues.round};
   try{await persist('save',JSON.stringify(saved))}catch(e){[processed,lastSent,lastHost,autoValues]=previous;throw e}
   fill(saved);
   for(const [i,tag] of tags.entries())if(tag!=='保留'){
