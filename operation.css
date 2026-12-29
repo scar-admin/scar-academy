@@ -27,3 +27,4 @@
 #desk #auth .cyber-btn.primary{background:linear-gradient(135deg,#06b6d4,#2563eb);border-color:#67e8f9;color:white}
 #desk #auth .cyber-btn:hover{border-color:#00e5ff;color:white}
 #desk #auth .primary:hover{box-shadow:0 0 16px #06b6d480}
+.workflow{padding:16px;background:#0d2133;border:1px solid #28475d;margin:16px 0}.workflow h3,#editHeading{letter-spacing:1px}.workflow p,#importSummary,#diffRows{white-space:pre-wrap;overflow-wrap:anywhere}#importSummary:not(:empty){padding:14px;border-left:3px solid var(--cyan);background:#112535}#diffRows{max-height:310px;overflow:auto}#diffRows div{padding:8px 0;border-bottom:1px solid var(--line)}#desk .stepEdit>input{margin:8px 0}.log summary{margin:4px 0;color:#afc7dd;display:list-item}.log summary::after{content:'　展开经过 ▾';color:var(--cyan);font-size:12px}.log details[open] summary::after{content:'　收起 ▴'}#period,#marker{color:#c4e5ec}#desk #notice{max-height:110px;overflow:auto}
