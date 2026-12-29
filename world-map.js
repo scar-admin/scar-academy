@@ -303,9 +303,6 @@
     html += '</div>';
     const zone=exposure.find(z=>z.node===node.id);
     if(zone)html+=`<div class="drawer-note">${zone.label}。紫色范围按记载面积折算，不代表实时边界。</div>`;
-    for(const part of partitions.filter(p=>p.owner===node.id)){
-      html+=`<button class="drawer-action-btn" data-partition="${part.iso}">定位旧界 · ${part.name} ↗</button>`;
-    }
 
     if (fac && fac.org) {
       html += `<div class="drawer-section"><div class="drawer-label">官方对策机构</div><p class="drawer-text">${fac.org}</p></div>`;
@@ -384,11 +381,6 @@
   for (const id of ['landmarkList','worldLegendBar','drawerBody']) {
     byId(id).addEventListener('click',e=>{
       if (!isWorld()) return;
-      const part=partitions.find(p=>p.iso===e.target.closest('[data-partition]')?.dataset.partition);
-      if(part){
-        close();collapse(true);clusterExpanded=false;
-        camera.x=project(part.focus[0]);camera.y=10-part.focus[1];camera.zoom=14;draw();return;
-      }
       const btn=e.target.closest('[data-record],[data-related]');
       if (btn) select(records.find(n=>n.id===(btn.dataset.record||btn.dataset.related)),true);
     });

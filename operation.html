@@ -1,0 +1,39 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>行动报告 · 斯卡尔学院</title><link rel="icon" href="favicon.svg"><link rel="stylesheet" href="operation.css"></head>
+<body><header><div><a class="brand" href="index.html"><img src="favicon.svg" alt=""><span><small>SCAR　/　FIELD INTELLIGENCE</small>斯卡尔学院行动报告</span></a><nav><button id="maintain">行动报告工作台</button><a href="index.html">⌂ 首页</a></nav></div></header>
+<main><section id="hero"><canvas id="art" aria-hidden="true"></canvas><div class="veil"></div><div class="caption"><small id="phase">SCAR　//　MISSION LOG</small><h1 id="title">行动报告</h1><p id="location"></p></div><span id="artLabel"></span></section>
+<div id="stamp" role="status"></div>
+<div id="content" hidden><section class="intel"><h2>任务简报 <small>01 / BRIEF</small></h2><div id="story"></div></section>
+<div id="battle"></div></div>
+<footer>SCAR ACADEMY　 //　 OPERATIONS DIVISION</footer></main>
+<dialog id="desk"><div class="heading"><h2>行动报告工作台 <small>COMMAND</small></h2><button id="close">关闭 ×</button></div>
+<form id="auth" aria-labelledby="authTitle">
+  <button type="button" class="modal-close" id="authClose" aria-label="关闭">×</button>
+  <div class="modal-tag">SECURITY CLEARANCE // ADMIN</div>
+      <h3 id="authTitle" class="modal-title">管理员身份验证</h3>
+      <p class="modal-desc">仅已授权的管理员可登录并维护行动报告。</p>
+      
+        <div class="form-group">
+          <label for="email">管理员邮箱</label>
+          <input type="email" id="email" autocomplete="username" placeholder="请输入你的管理员邮箱" required />
+        </div>
+        <div class="form-group">
+          <label for="password">登录密码</label>
+          <input type="password" id="password" autocomplete="current-password" placeholder="请输入管理员密码" required />
+        </div>
+        
+        <div class="modal-actions">
+          <button type="button" class="cyber-btn" id="authCancel">取消</button>
+          <button type="submit" class="cyber-btn primary" id="loginSubmitBtn">验证并进入</button>
+        </div>
+</form>
+<p id="notice" role="status"></p><div id="panel" hidden><nav><button id="folder">导入文件夹</button><button id="one">导入 JSON / 简报</button><button id="listen"></button><button id="sync" class="primary">刷新战况</button></nav>
+<input hidden id="files" type="file" webkitdirectory multiple><input hidden id="file" type="file" accept=".json"><nav id="choices"></nav><p id="stats"></p><div id="inbox"></div>
+<details id="single"><summary>＋ 粘贴单条记录</summary><label>发言人 · 选择已有署名或输入新名片<input id="author" list="authors" placeholder="请选择或输入发言人" autocomplete="off"><datalist id="authors"></datalist></label><label>原消息时间 · 北京时间<input type="datetime-local" step="1" id="sent"></label><label>消息正文<textarea id="bodyText" rows="4"></textarea></label><button id="pasteOne">加入待补录</button></details><details><summary>记录预览 · 仅站主</summary><div id="records"></div></details><button hidden id="commit">确认补录至私有库</button><button hidden id="discard">取消本批</button>
+<label>主持候选署名 · 顿号分隔<input id="hosts" value="神秘带团人、现在是NPC！、KP"></label><div id="sources"></div><div id="intelHints"></div>
+<hr><section id="proposal"><h3>本地更新建议</h3><div id="changes"></div></section><nav><button id="restore">载入当前定稿</button><button id="suggest">提取最近状态</button><button id="draw">重绘头图</button><button id="preview">预览</button></nav>
+<label>场景<select id="scene"><option value="auto">根据简报文字自动选择</option><option value="castle">小丑城堡 · 三扇门</option><option value="forest">荆棘梦境 · 月夜</option><option value="map">交战关系图 · 非地理比例</option><option value="signal">学院通讯 · 待定位</option></select></label>
+<label>行动名称<input id="titleEdit"></label><label>当前阶段 / 战斗标题<input id="stage" placeholder="例如：遭遇战 · 邪恶组织"></label><label>位置<input id="where"></label><label>上轮结算时间<input id="settled" placeholder="12.27"></label><label>任务起因<textarea id="origin"></textarea></label><h3>行动经过</h3><div id="steps"></div><button id="append">＋ 追加行动节点</button><hr><label>当前局势<textarea id="now"></textarea></label><label>行动建议<textarea id="next"></textarea></label>
+<hr><h3>独立场景与分队</h3><nav id="tabs"></nav><nav><button id="addTeam">＋ 新分队</button><button id="removeTeam">移除此队</button></nav><label>场景 / 队名<input id="teamName" placeholder="单一战场可留空"></label><label>本队成员 · 用顿号分隔<input id="members"></label><label>本队局势与指令<textarea id="orders"></textarea></label><label><input id="combat" type="checkbox"> 战斗轮</label><label>我方异常 · 每行：角色｜状态<textarea id="hurt"></textarea></label><label>交手关系 · 每行：我方（顿号分隔）｜敌方｜伤势｜当前威胁或应对<textarea rows="7" id="pairs"></textarea></label><p>仅发布场景、简报与战况编辑字段，不含原始记录。刷新只生成建议，不覆盖手写内容。独立分队之间不推断支援关系。</p><nav><button class="primary" id="publish">核准发布</button><button id="hide">撤下</button><button id="exit">退出维护</button></nav></div></dialog>
+<script src="academy-config.js"></script><script src="avatar.js"></script><script src="operation-art.js"></script><script src="operation.js"></script></body></html>
+
+

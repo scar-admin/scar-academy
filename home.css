@@ -419,4 +419,10 @@ html, body {
   .portal-icon { width: 40px; height: 40px; }
   .portal-meta, .portal-enter { letter-spacing: .8px; }
   .portal-badge { font-size: 9px; padding-inline: 4px; }
-}
+}/* 半露通讯环：交互热区不超出半圆 */
+.com-ring{--r:clamp(134px,11vw,185px);position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:15;width:var(--r);height:calc(2 * var(--r));border-radius:var(--r) 0 0 var(--r);overflow:hidden;background:radial-gradient(circle at right,#113749ed 0%,#052034f5 50%,#00dafa28 67%,transparent 70%);color:#58f3ff;filter:drop-shadow(0 0 9px #00dff877);transition:filter .4s}
+.com-ring svg{position:absolute;height:100%;left:0;top:0}.com-ring .dial{transform-origin:center;animation:com-orbit 32s linear infinite}.com-ring .reverse{animation-duration:19s;animation-direction:reverse}.com-ring span{position:absolute;top:46%;right:5%;width:52%;text-align:center;font-size:calc(var(--r)*.116);font-weight:800;color:#eaffff;line-height:1.4;text-shadow:0 0 10px #00dcff}.com-ring small{display:block;margin-top:6%;color:#79f8ff;font:calc(var(--r)*.067) monospace}.com-ring:is(:focus-visible,:hover){filter:drop-shadow(0 0 16px #00defe) brightness(1.35)}.com-ring:hover .reverse{stroke:#fff} @keyframes com-orbit{to{transform:rotate(360deg)}}
+@media(max-width:1100px){.com-ring{position:absolute;top:63px;transform:none;--r:112px}.com-ring span{font-size:13px}}
+@media(max-width:760px){.com-ring{--r:86px;top:52px}.com-ring span{font-size:11px;right:4%;width:55%}.com-ring small{display:none}.home-main .hero-header{padding-inline:62px}.home-main .hero-header h1{font-size:clamp(15px,4vw,23px)}}
+@media(prefers-reduced-motion:reduce){.com-ring .dial{animation:none}}
+@media(max-width:760px){.home-main .hero-header{padding-inline:8px 78px}.home-main .hero-header h1{letter-spacing:2px}.com-ring{top:55px}}
