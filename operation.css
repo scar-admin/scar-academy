@@ -28,3 +28,30 @@
 #desk #auth .cyber-btn:hover{border-color:#00e5ff;color:white}
 #desk #auth .primary:hover{box-shadow:0 0 16px #06b6d480}
 .workflow{padding:16px;background:#0d2133;border:1px solid #28475d;margin:16px 0}.workflow h3,#editHeading{letter-spacing:1px}.workflow p,#importSummary,#diffRows{white-space:pre-wrap;overflow-wrap:anywhere}#importSummary:not(:empty){padding:14px;border-left:3px solid var(--cyan);background:#112535}#diffRows{max-height:310px;overflow:auto}#diffRows div{padding:8px 0;border-bottom:1px solid var(--line)}#desk .stepEdit>input{margin:8px 0}.log summary{margin:4px 0;color:#afc7dd;display:list-item}.log summary::after{content:'　展开经过 ▾';color:var(--cyan);font-size:12px}.log details[open] summary::after{content:'　收起 ▴'}#period,#marker{color:#c4e5ec}#desk #notice{max-height:110px;overflow:auto}
+/* 工作台：弹窗本身不滚动，状态、导航和操作栏各自占位。 */
+body:has(#desk[open]){overflow:hidden}
+#desk[open]:has(#panel:not([hidden])){display:flex;flex-direction:column;width:min(1000px,96vw);height:min(880px,92dvh);max-height:96dvh;overflow:hidden;padding:0;border:1px solid #315068;background:#081320;box-shadow:0 18px 80px #000a}
+#desk>.heading{padding:16px 24px;background:linear-gradient(115deg,#123047,#0b1728);border-bottom:1px solid #254155;flex:none}
+#desk .heading nav,#desk #deskNav{margin:0}#desk #close{font:24px/1 sans-serif;padding:5px 9px;background:transparent;border:none;color:#a4bece}#desk #close:hover{color:white;background:#20415b}
+#desk #notice{position:static;margin:0;flex:none;overflow:auto;max-height:12dvh;padding:8px 24px;line-height:1.5;background:#101f30;overflow-wrap:anywhere}
+#desk #auth:not([hidden])+#notice{padding:0;background:none}
+#panel{display:flex;flex-direction:column;min-height:0;flex:1}
+#deskNav{display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-bottom:1px solid #28465a;flex:none}
+#deskNav button{padding:12px 0;font-weight:bold;background:#0a1829;color:#9db8ce;border:0;border-bottom:2px solid transparent}
+#deskNav button[aria-current],#deskNav button:hover{background:linear-gradient(#0c1e2f,#103649);border-color:#57e6ec;color:#70faff}
+#deskScroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain;scrollbar-color:#315566 #081320;scrollbar-gutter:stable;scroll-padding:16px}
+#desk .deskPane{padding:20px 26px;margin:0;overflow-wrap:anywhere}
+#desk .deskPane h3{font-size:17px;letter-spacing:1px;color:#e0f8ff;margin:0 0 8px}
+#desk .deskPane p{margin:6px 0 12px;font-size:14px;line-height:1.65}
+#desk .deskLine,.deskActions,.deskActions>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#desk .deskLine h3{margin:0}.deskActions{padding:14px 24px;border-top:1px solid #294659;background:#0d1c2c;flex:none}
+#desk #clearDraft,#desk #hide{background:transparent;border-color:#70404e;color:#ffadb5}#desk #clearDraft:hover,#desk #hide:hover{background:#492533}
+#desk #period,#desk #stats,#desk #marker{white-space:pre-line}#desk #period{color:#b9dcec}
+#desk .disclosure,#desk #single{padding:0 16px;border:1px solid #244054;background:#0a1928;margin:12px 0}
+#desk .disclosure>summary,#desk #single>summary{display:list-item;margin:0;padding:10px 0}#desk #single:not([open]),#desk nav:empty,#desk #intelHints:empty{display:none}
+#desk .tools{padding:16px 18px;background:linear-gradient(110deg,#102b3d,#0a1b2b);border:1px solid #26546a;margin:18px 0}
+#desk .tools nav{margin-bottom:0}#desk #inbox{display:grid;grid-template-columns:1fr 1fr;column-gap:18px;grid-template-rows:auto 1fr;grid-auto-flow:column;padding:14px;margin:8px 0;background:#0b1a2a}#desk #inbox div{min-width:0;max-height:100px;color:#beccaF;font-size:13px;line-height:1.65}
+#desk .formGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px}#desk .formGrid label{margin:0}#desk input,#desk select,#desk textarea{border-radius:0}#desk textarea{min-height:115px;line-height:1.7}#desk #intelHints button,#desk #changes button{margin:4px 6px 4px 0}#desk #intelHints{margin-top:12px}#desk .stepEdit{padding:14px}#desk .stepEdit header{padding:0}
+@media(max-width:620px),(max-height:520px){#desk[open]:has(#panel:not([hidden])){width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border:none}#desk>.heading,.deskActions,#desk #notice{padding:9px 12px}#desk .deskPane{padding:14px}#desk>.heading h2{font-size:16px;letter-spacing:0}#desk .heading small{display:none}#deskNav button{padding:9px 0}#desk #inbox,#desk .formGrid{display:block}#desk #inbox div{margin-bottom:10px}#desk .formGrid label{margin:8px 0}#desk .deskActions,#desk .deskActions>div{gap:5px}#desk .deskActions button{padding:7px 6px;font-size:12px}#desk .deskActions{padding-bottom:max(9px,env(safe-area-inset-bottom))}}
+
+#aiBox{padding:16px;margin:14px 0;background:#0d2234;border-left:3px solid #53e6ed}#aiText{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin:16px 0;border-top:1px solid #25465d;padding-top:12px}#aiText strong{color:#53e6ed}#aiText p{margin:4px 0 12px}

@@ -6,6 +6,7 @@ const displayTime=t=>t?stamp(Date.parse(t)):'暂无';
 const leftToRead=()=>rows.filter(r=>!processed.has(r.seq));
 function clearBatch(){missing=[];batchInfo=''}
 function resetFlow(){
+  clearAI();
   clearBatch();processed.clear();excluded=[];lastHost=lastSent='';autoValues={};
   $('hosts').value=$('hosts').defaultValue;
   for(const id of ['diffRows','importSummary','period','marker'])$(id).replaceChildren();
@@ -68,6 +69,7 @@ async function compareExport(data,name){
   missing=rows.filter(r=>Date.parse(r.time)>min&&Date.parse(r.time)<max&&!fileKeys.has(r.key));
   batchInfo=`${name} · 全文件 ${data.length} 条，异常时间 ${bad} 条\n${max>=min?stamp(min)+' → '+stamp(max):'没有有效正文'}\n本期正文 ${eligible} 条，已识别重复或排除 ${dup} 条。待核对 ${list.length} 条（含往期 ${list.filter(m=>Date.parse(m.time)<since).length} 条）。\n${list.length?'确认后存入私有库，往期仅归档，库内再次去重。':'无新增，已有记录可直接分析。'}${missing.length?' 请检查撤回候选。':''}`;
   overview();$('choices').replaceChildren();$('diff').open=missing.length>0;
+  if(pending.length)$('commit').focus();
   return `${name} · 本期正文 ${eligible} 条。${list.length?'请核对并确认补录。':'无需重复补录。'}`;
 }
 $('undoStart').onclick=()=>{$('startAt').value=localTime(run.start)};
@@ -79,22 +81,26 @@ $('switchRun').onclick=()=>task(async()=>{
   await rpc('switch',{start:new Date(t).toISOString()});
   resetFlow();rows=[];run=null;latest='';chosenNote='';baseline=null;previewing=false;revision='';
   fill(blank());$('choices').replaceChildren();for(const id of ['bodyText','author'])$(id).value='';
-  show(blank(),'行动报告','暂无已核准简报');await pull(true);return '已切换新一期。'+await analyzeNew();
+  show(blank(),'行动报告','暂无已核准简报');await pull(true);openPane('analysisPane');return '已切换新一期，请选择整理方式。';
 });
+// 只去掉记录行首的显示时间，不处理剧情编号和正文中的数值。
+function storyText(text){
+  return text.replace(/^\s*[【\[]?(?:(?:\d{4}[-.\/年])?(?:0?[1-9]|1[0-2])[-.\/月](?:0?[1-9]|[12]\d|3[01])日?(?=\s|[】\]·]|$)\s*)?(?:\d{1,2}:\d{2}(?::\d{2})?)?[】\]]?\s*(?:·\s*)?/gm,match=>/\d/.test(match)?'':match).trim();
+}
 function shorten(text,max=145){
   const s=text.replace(/\s+/g,' ').trim();if(s.length<=max)return s;
   const clip=s.slice(0,max),end=Math.max(...['。','！','？'].map(mark=>clip.lastIndexOf(mark)));
   return end>20?clip.slice(0,end+1):clip+'…';
 }
 function excerpt(m){
-  const parts=m.body.split(/\r?\n/).map(s=>s.replace(/@\S+/g,'').trim()).filter(l=>l&&!/^[【［\[—-]|\d{6,}|https?:/.test(l));
+  const parts=storyText(m.body).split(/\r?\n/).map(s=>s.replace(/@\S+/g,'').trim()).filter(l=>l&&!/^[【［\[—-]|\d{6,}|https?:/.test(l));
   const narrative=parts.filter(l=>/你们|众人|学员|队伍|孩子|突然|出现|进入|抵达|发现|消失|转移|离开|结束|击败/.test(l));
   return shorten((narrative.length?narrative:parts).slice(0,3).join(' '));
 }
 async function persist(cmd,report){
   checkPeriod();if(report.length>20000)throw Error('简报超过 20000 字符，请精简正文后保存。');
   run.version=await rpc(cmd,{report,processed:[...processed],last_sent:lastSent||null,last_host:lastHost||null,hosts:$('hosts').value,auto_values:autoValues});
-  run.draft=report;dirty=false;renderFlow();
+  clearAI();run.draft=report;dirty=false;renderFlow();
 }
 async function analyzeNew(){
   checkPeriod();const fresh=leftToRead();
@@ -109,9 +115,9 @@ async function analyzeNew(){
   };
   const firstPass=!lastHost&&!doc.steps.length;
   if(!lastHost&&notes.length){
-    const first=notes[0],opening=notes.slice(0,10).map(m=>m.body).join('\n');
+    const first=notes[0],opening=notes.slice(0,10).map(m=>storyText(m.body)).join('\n');
     if(doc.title==='新行动')doc.title='';
-    set('title',run.title!=='新行动'?run.title:opening.match(/《([^》\n]{2,24})》/)?.[1]||displayTime(first.time).slice(5,10)+' 外勤行动');
+    set('title',run.title!=='新行动'?run.title:opening.match(/《([^》\n]{2,24})》/)?.[1]||'外勤行动');
     const incident=opening.match(/(?:委托|任务|调查)[^。！？\n]{10,100}/)?.[0];
     set('origin',incident||excerpt(first));
     if(firstPass&&!notes.some(n=>/【行动节点[：:]/.test(n.body)))stage('已完成','行动开始',excerpt(first));
@@ -120,11 +126,11 @@ async function analyzeNew(){
   const knownTeams=doc.teams.length===1?doc.teams[0]:null;
   for(const m of newer){
     const day=displayTime(m.time).slice(5,10).replace('-','.');set('settled',day);
-    const body=m.body.normalize('NFKC');
+    const body=storyText(m.body).normalize('NFKC');
     const markers=[...body.matchAll(/(?:【|\[)(行动名称|任务起因|行动节点|任务完成|当前局势|行动建议|场景|行动阶段|遭遇战|战斗结束|交手)[:·]([^】\]\n]+)[】\]]/g)];
-    if(!markers.length&&(firstPass||!doc.steps.some(a=>a[1].startsWith(day+' ')))){
+    if(!markers.length){
       const line=body.split('\n').find(l=>/你们.{0,18}(抵达|进入|推开|回到了)|【紧急通知|【通报/.test(l)&&!l.includes('@'));
-      if(line&&!doc.steps.some(a=>a[1].startsWith(day+' '))&&(!firstPass||doc.steps.length<12))stage('已完成',day+' '+shorten(line,22),excerpt(m));
+      if(line&&(!firstPass||doc.steps.length<12))stage('已完成',shorten(line,22),excerpt(m));
     }
     if(!markers.some(a=>a[1]==='当前局势'))set('now',excerpt(m));
     for(const [,kind,value] of markers){
@@ -149,25 +155,55 @@ async function analyzeNew(){
     }
     if(knownTeams?.combat&&knownTeams.pairs.length&&states.length&&knownTeams.pairs.every(a=>/^(死亡|阵亡|已击败)$/.test(a[2]))){
       const text=knownTeams.pairs.map(([who,enemy,state,detail])=>enemy+'：'+state+(who==='待核对'?'':'　/　'+who)+(detail?'　·　此前：'+detail:'')).join('\n');
-      if(!encounter){stage('进行中','遭遇战 · '+day,'');encounter=doc.steps.find(s=>s[1]==='遭遇战 · '+day)}
+      if(!encounter){encounter=['进行中','遭遇战 · 现场交锋','',''];doc.steps.push(encounter)}
       encounter[0]='已完成';encounter[2]+='\n'+text;encounter[3]=knownTeams.pairs.length+' 名已列敌方目标均已被击败。';
       knownTeams.combat=false;knownTeams.pairs=[];set('stage','遭遇战结束');
-      set('now',encounter[3]+shorten(m.body.split('\n').filter(l=>/你们发现|崩落|恍惚/.test(l)&&!l.startsWith('@')).slice(0,2).join(' '),145));
+      set('now',encounter[3]+shorten(body.split('\n').filter(l=>/你们发现|崩落|恍惚/.test(l)&&!l.startsWith('@')).slice(0,2).join(' '),145));
       set('next','核对队伍状态与现场变化，确认下一步通行条件。');
     }
   }
   const late=notes.filter(m=>!newer.includes(m));
   if(late.length){$('sources').replaceChildren(...late.map(m=>node('div',displayTime(m.time)+'　'+m.body)));if(!confirm(`有 ${late.length} 条较早的主持补录。为避免覆盖新结算，已列在主持区，不自动改写经过。确认已核对并标记处理？`))return '较早补录尚未确认，进度未前移。'}
   if(!firstPass&&lastHost&&newer.length&&doc.now!==generated.now){
-    const extra=excerpt(newer.at(-1));if(extra&&!doc.now.includes(extra))doc.now+='\n'+displayTime(newer.at(-1).time).slice(5,10)+' · '+extra;
+    const extra=excerpt(newer.at(-1));if(extra&&!doc.now.includes(extra))doc.now+='\n'+extra;
   }
   if(!doc.stage)set('stage','调查进行中');
   if(!doc.next)set('next',doc.combat?'确认当前对手和队友状态，等待主持结算。':'核对本轮情报与尚未完成的任务。');
   const previous=[processed,lastSent,lastHost,autoValues];
   processed=new Set([...processed,...fresh.map(m=>m.seq)]);lastSent=rows.at(-1)?.time||'';lastHost=all.at(-1)?.time||'';autoValues=generated;
   try{await persist('save',JSON.stringify(doc))}catch(e){[processed,lastSent,lastHost,autoValues]=previous;throw e}
-  fill(doc);renderFlow();return `已处理 ${fresh.length} 条，主持记录 ${notes.length} 条。草稿与进度已保存，未公开。请核对当前局势、状态与头图。`;
+  fill(doc);renderFlow();openPane('briefPane');return `已处理 ${fresh.length} 条，主持记录 ${notes.length} 条。草稿与进度已保存，未公开。请核对当前局势、状态与头图。`;
 }
 $('analyze').onclick=()=>task(analyzeNew);
 $('store').onclick=()=>task(async()=>{await persist('save',JSON.stringify(readModel()));return '已保存私有草稿，不改变玩家页。'});
-$('jump').onclick=()=>$('editHeading').scrollIntoView();
+$('jump').onclick=()=>openPane('briefPane');
+
+let choosingFile=false;
+function openPane(id){
+  for(const pane of $('panel').querySelectorAll('.deskPane'))pane.hidden=pane.id!==id;
+  for(const tab of $('deskNav').children){
+    if(tab.dataset.pane===id)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');
+  }
+  $('deskScroll').scrollTop=0;
+  if(id==='analysisPane')renderFlow();
+}
+for(const tab of $('deskNav').children){
+  tab.onclick=()=>{openPane(tab.dataset.pane);$('notice').textContent=''};
+}
+function toggleCombat(){$('combatOptions').hidden=!$('combat').checked}
+$('manual').onclick=()=>{
+  $('single').open=!$('single').open;
+  if($('single').open)$('author').focus();
+};
+$('single').ontoggle=()=>{$('manual').textContent=$('single').open?'收起单条补录':'粘贴单条'};
+$('clearDraft').onclick=()=>task(async()=>{
+  checkPeriod();
+  if(pending.length)return '请先在「记录」中确认或取消待补录批次。';
+  if(!confirm('清空本期私有草稿并重置分析进度？\n将清除已保存和未保存的草稿、行动经过、分队及状态。\n原始戏录、机器人设置和玩家看到的定稿不变。'))return '已取消清空。';
+  const next=blank(),report=JSON.stringify(next);
+  const version=await rpc('save',{report,processed:[],last_sent:null,last_host:null,hosts:$('hosts').value,auto_values:{}});
+  Object.assign(run,{version,draft:report});processed.clear();lastHost=lastSent=chosenNote='';autoValues={};
+  clearAI();fill(next);overview();openPane('analysisPane');
+  if(previewing){previewing=false;show(blank(),'行动报告','正在恢复公开版…');await refreshPublic(true)}
+  return '草稿已清空。可重新分析本期记录，或到「简报」载入已发布版本。';
+});

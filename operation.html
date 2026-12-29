@@ -5,7 +5,8 @@
 <div id="content" hidden><section class="intel"><h2>任务简报 <small>01 / BRIEF</small></h2><div id="story"></div></section>
 <div id="battle"></div></div>
 <footer>SCAR ACADEMY　 //　 OPERATIONS DIVISION</footer></main>
-<dialog id="desk"><div class="heading"><h2>行动报告工作台 <small>COMMAND</small></h2><button id="close">关闭 ×</button></div>
+<dialog id="desk" aria-label="行动报告工作台">
+<div class="heading"><h2>行动报告工作台 <small>COMMAND</small></h2><nav><button id="exit">退出维护</button><button id="close" aria-label="关闭工作台">×</button></nav></div>
 <form id="auth" aria-labelledby="authTitle">
   <button type="button" class="modal-close" id="authClose" aria-label="关闭">×</button>
   <div class="modal-tag">SECURITY CLEARANCE // ADMIN</div>
@@ -26,16 +27,47 @@
           <button type="submit" class="cyber-btn primary" id="loginSubmitBtn">验证并进入</button>
         </div>
 </form>
-<p id="notice" role="status"></p><div id="panel" hidden>
-<section class="workflow"><h3>01　确定本期范围</h3><label>本期开始 · 北京时间<input id="startAt" type="datetime-local" step="1"></label><nav><button id="switchRun">确认切换新一期</button><button id="undoStart">还原开始时间</button></nav><p id="period"></p><p>截止自动跟随最新记录。仅新群戏才改开始时间，换期会撤下旧简报、清空本期编辑区，保留同群私有底稿。</p></section>
-<h3>02　同步主线群记录</h3><p>每次都可以选整个 QQExport。所有有效文字按群去重存档，只有本期范围内的记录参与分析。导入简报文件则直接载入编辑区。</p><nav><button id="folder">导入文件夹</button><button id="one">导入 JSON / 简报</button><button id="listen"></button><button id="sync" class="primary">检查新消息</button></nav>
-<input hidden id="files" type="file" webkitdirectory multiple><input hidden id="file" type="file" accept=".json"><nav id="choices"></nav><p id="stats"></p><div id="importSummary"></div><div id="inbox"></div><details id="diff"><summary id="diffLabel">撤回与排除</summary><div id="diffRows"></div></details>
-<details id="single"><summary>＋ 粘贴单条记录</summary><label>发言人 · 选择已有署名或输入新名片<input id="author" list="authors" placeholder="请选择或输入发言人" autocomplete="off"><datalist id="authors"></datalist></label><label>原消息时间 · 北京时间<input type="datetime-local" step="1" id="sent"></label><label>消息正文<textarea id="bodyText" rows="4"></textarea></label><button id="pasteOne">加入待补录</button></details><details><summary>记录预览 · 仅站主</summary><div id="records"></div></details><button hidden id="commit">确认补录至私有库</button><button hidden id="discard">取消本批</button>
-<section class="workflow"><h3>03　生成与更新简报</h3><p id="marker"></p><nav><button class="primary" id="analyze">只分析新增记录</button><button id="store">保存草稿与进度</button><button id="jump">前往编辑区</button></nav><p>补录成功后自动生成草稿，机器人新消息可随时增量分析。保存不公开，核准发布才对玩家可见。</p></section><label>主持候选署名 · 顿号分隔<input id="hosts" value="神秘带团人、现在是NPC！、KP"></label><div id="sources"></div><div id="intelHints"></div>
-<hr><section id="proposal"><h3>本地更新建议</h3><div id="changes"></div></section><nav><button id="restore">载入当前定稿</button><button id="suggest">提取最近状态</button><button id="draw">重绘头图</button><button id="preview">预览</button></nav>
-<h3 id="editHeading">04　编辑、预览与发布</h3><label>场景<select id="scene"><option value="auto">根据简报文字自动选择</option><option value="castle">小丑城堡 · 三扇门</option><option value="forest">荆棘梦境 · 月夜</option><option value="map">交战关系图 · 非地理比例</option><option value="signal">学院通讯 · 待定位</option></select></label>
-<label>行动名称<input id="titleEdit"></label><label>当前阶段 / 战斗标题<input id="stage" placeholder="例如：遭遇战 · 邪恶组织"></label><label>位置<input id="where"></label><label>上轮结算时间<input id="settled" placeholder="12.27"></label><label>任务起因<textarea id="origin"></textarea></label><h3>行动经过</h3><div id="steps"></div><button id="append">＋ 追加行动节点</button><hr><label>当前局势<textarea id="now"></textarea></label><label>行动建议<textarea id="next"></textarea></label>
-<hr><h3>独立场景与分队</h3><nav id="tabs"></nav><nav><button id="addTeam">＋ 新分队</button><button id="removeTeam">移除此队</button></nav><label>场景 / 队名<input id="teamName" placeholder="单一战场可留空"></label><label>本队成员 · 用顿号分隔<input id="members"></label><label>本队局势与指令<textarea id="orders"></textarea></label><label><input id="combat" type="checkbox"> 战斗轮</label><label>我方异常 · 每行：角色｜状态<textarea id="hurt"></textarea></label><label>交手关系 · 每行：我方（顿号分隔）｜敌方｜伤势｜当前威胁或应对<textarea rows="7" id="pairs"></textarea></label><p>仅发布场景、简报与战况编辑字段，不含原始记录。刷新只生成建议，不覆盖手写内容。独立分队之间不推断支援关系。</p><nav><button class="primary" id="publish">核准发布</button><button id="hide">撤下</button><button id="exit">退出维护</button></nav></div></dialog>
-<script src="academy-config.js"></script><script src="avatar.js"></script><script src="operation-art.js"></script><script src="operation.js"></script><script src="operation-flow.js"></script></body></html>
+<p id="notice" role="status"></p>
+<div id="panel" hidden>
+<nav id="deskNav" aria-label="工作台分区">
+<button data-pane="sourcesPane">01　记录</button><button data-pane="analysisPane">02　分析</button><button data-pane="briefPane">03　简报</button><button data-pane="teamsPane">04　分队</button>
+</nav>
+<div id="deskScroll">
+<section id="sourcesPane" class="deskPane">
+<div class="deskLine"><h3>本期记录</h3><button id="sync" class="primary">检查新消息</button></div>
+<p id="period"></p><p id="stats"></p>
+<details class="disclosure"><summary>切换群戏 / 调整接收</summary><p>仅开新一期时修改时间，截止自动跟随最新消息。换期会撤下旧报告，保留私有记录。</p><label>开始时间 · 北京时间<input id="startAt" type="datetime-local" step="1"></label><nav><button id="switchRun">确认切换新一期</button><button id="undoStart">还原时间</button><button id="listen"></button></nav></details>
+<div class="tools"><h3>补录历史</h3><p>选择整个 QQExport 或单群 JSON。确认前只在本机预览，重复记录自动跳过。</p>
+<nav><button id="folder">导入文件夹</button><button id="one">选择 JSON / 简报</button><button id="manual">粘贴单条</button></nav>
+<input hidden id="files" type="file" webkitdirectory multiple><input hidden id="file" type="file" accept=".json"><nav id="choices"></nav>
+<details id="single"><summary>＋ 粘贴单条记录</summary><label>发言人 · 选择已有署名或输入新名片<input id="author" list="authors" placeholder="请选择或输入发言人" autocomplete="off"><datalist id="authors"></datalist></label><label>原消息时间 · 北京时间<input type="datetime-local" step="1" id="sent"></label><label>消息正文<textarea id="bodyText" rows="4"></textarea></label><button id="pasteOne">加入待补录</button></details><div id="importSummary"></div><nav><button hidden class="primary" id="commit">确认补录</button><button hidden id="discard">取消本批</button></nav></div>
+<h3>最新消息</h3><div id="inbox"></div>
+<details class="disclosure"><summary>记录预览 · 仅站主</summary><div id="records"></div></details>
+<details class="disclosure" id="diff"><summary id="diffLabel">撤回与排除</summary><div id="diffRows"></div></details>
+</section>
+<section id="analysisPane" class="deskPane" hidden>
+<h3>分析进度</h3><p id="marker"></p><section id="aiBox"><h3>本机 AI 整理 · Ollama</h3>
+<p>仅在这台电脑处理主持记录。续写保留已有经过；重整适合修正旧草稿。分队与伤势由你核对，不会被替换。</p>
+<nav><button class="primary" id="aiNew">续写新增</button><button id="aiAll">重整本期</button><button id="jump">查看简报</button></nav>
+<button id="aiStop" hidden>停止生成</button><div id="aiPreview" hidden><div id="aiText"></div><nav><button class="primary" id="aiApply">采纳并保存私有草稿</button><button id="aiDrop">舍弃</button></nav></div></section>
+<button id="analyze">不用 AI · 摘选新增</button>
+<p>本地摘选会直接保存草稿并推进进度，不调用 AI。发布前请核对。</p>
+<section id="proposal"><h3>本轮更新建议</h3><div id="changes"></div></section>
+<details class="disclosure"><summary>主持记录与署名设置</summary><label>主持候选署名 · 顿号分隔<input id="hosts" value="神秘带团人、现在是NPC！、KP"></label><div id="sources"></div></details>
+</section>
+<section id="briefPane" class="deskPane" hidden>
+<h3 id="editHeading">行动简报</h3><p>修改后保存草稿，预览确认无误再发布。玩家只能看到已发布的版本。</p>
+<div class="formGrid"><label>行动名称<input id="titleEdit"></label><label>当前阶段 / 战斗标题<input id="stage" placeholder="例如：遭遇战 · 邪恶组织"></label><label>位置<input id="where"></label><label>上轮结算时间<input id="settled" placeholder="12.27"></label></div>
+<details class="disclosure"><summary>头图与场景</summary><label>场景<select id="scene"><option value="auto">根据简报文字自动选择</option><option value="castle">小丑城堡 · 三扇门</option><option value="forest">荆棘梦境 · 月夜</option><option value="map">交战关系图 · 非地理比例</option><option value="signal">学院通讯 · 待定位</option></select></label>
+<button id="draw">重绘并预览</button></details>
+<label>任务起因<textarea id="origin"></textarea></label><h3>行动经过</h3><div id="steps"></div><button id="append">＋ 追加行动节点</button><hr><label>当前局势<textarea id="now"></textarea></label><label>行动建议<textarea id="next"></textarea></label>
+
+<details class="disclosure"><summary>版本管理 · 恢复或撤下</summary><nav><button id="restore">载入已发布版本</button><button id="hide">撤下公开报告</button></nav></details>
+</section>
+<section id="teamsPane" class="deskPane" hidden><h3>独立场景与分队</h3><p>选择要编辑的队伍。各队的成员、伤势与对手单独保存。</p><nav id="tabs"></nav><nav><button id="addTeam">＋ 新分队</button><button id="removeTeam">移除此队</button></nav><label>场景 / 队名<input id="teamName" placeholder="单一战场可留空"></label><label>本队成员 · 用顿号分隔<input id="members"></label><label>本队局势与指令<textarea id="orders"></textarea></label><label><input id="combat" type="checkbox"> 战斗轮</label><div id="combatOptions"><button id="suggest">提取最近状态</button><div id="intelHints"></div><label>我方异常 · 每行：角色｜状态<textarea id="hurt"></textarea></label><label>交手关系 · 每行：我方（顿号分隔）｜敌方｜伤势｜当前威胁或应对<textarea rows="7" id="pairs"></textarea></label></div></section>
+</div>
+<div class="deskActions"><button id="clearDraft">清空草稿</button><div><button id="store">保存草稿</button><button id="preview">预览</button><button class="primary" id="publish">核准发布</button></div></div>
+</div></dialog>
+<script src="academy-config.js"></script><script src="avatar.js"></script><script src="operation-art.js"></script><script src="operation.js"></script><script src="operation-flow.js"></script><script src="operation-ai.js"></script></body></html>
 
 
