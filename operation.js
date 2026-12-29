@@ -172,7 +172,7 @@ $('desk').oncancel=e=>{
   e.preventDefault();
   if(!choosingFile)$('close').click();
 };
-$('authCancel').onclick=$('authClose').onclick=$('exit').onclick=$('close').onclick=()=>{
+$('authCancel').onclick=$('authClose').onclick=$('close').onclick=()=>{
   if(working&&!aiController)return;
   if((dirty||pending.length||$('bodyText').value.trim())&&!confirm('退出将放弃未保存的编辑和待补录记录。已保存的草稿不会丢失，确定退出？'))return;
   $('desk').close();reset();$('maintain').focus({preventScroll:true});

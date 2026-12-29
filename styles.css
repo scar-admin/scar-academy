@@ -1872,6 +1872,16 @@ body.sidebar-open .stage {
   border-color: var(--accent-cyan);
   color: #67e8f9;
 }
+/* 只裁掉腾讯文档的首行，保留工具栏与底部缩放。 */
+.doc-iframe-wrap:has(> iframe[src^="https://docs.qq.com/doc/" i]) {
+  overflow: clip;
+  --doc-header: 52px;
+}
+.doc-iframe-wrap > iframe[src^="https://docs.qq.com/doc/" i] {
+  position: absolute;
+  top: calc(-1 * var(--doc-header));
+  height: calc(100% + var(--doc-header));
+}
 .doc-iframe-wrap {
   position: relative;
   flex: 1;
