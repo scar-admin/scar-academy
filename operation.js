@@ -59,7 +59,7 @@ function show(m,title,status){
   if(m.now||m.next)story.append(node('hr'));block('当前局势',m.now);block('行动建议',m.next,'order');
   const moves=$('moves')||node('section','','intel');if(!moves.id){moves.id='moves';$('content').append(moves)}moves.replaceChildren();moves.hidden=!m.moves?.length;
   if(m.moves?.length){
-    moves.append(node('h2','本轮已采取行动'));
+    const heading=node('h2','本轮已采取行动 ');heading.append(node('small','03 / ACTION'));moves.append(heading);
     for(const [name,text] of m.moves){const item=node('div','','moveRow');item.append(unit(name),node('p',text));moves.append(item)}
     $('content').hidden=false;
   }
@@ -293,19 +293,24 @@ function relationHints(notes){
 
 function team(){return {name:'',members:'',orders:'',combat:false,hurt:[],pairs:[]}}
 function teamList(m){return m.teams.length?m.teams:[{...team(),combat:m.combat,hurt:m.hurt,pairs:m.pairs}]}
+// 兼容旧报告：障碍物不是交战单位。不要按关键词子串误删「荆棘守卫」等角色。
+function sceneryTarget(target){
+  const name=target.normalize('NFKC').replace(/[\s「」“”【】]/g,'');
+  return /^(?:残余的?|剩余的?|前方的?|拦路的?|大片的?|茂密的?|巨大的?|黑色的?)?(?:荆棘(?:丛|林|墙|藤蔓|屏障|障碍)?|藤蔓丛|灌木丛|路障|障碍物|石墙|铁门|木门|封锁线|碎石堆|瓦砾堆|陷阱|环境障碍)(?:\(.*\))?$/.test(name);
+}
 function defeatedState(state){
   return /^(?:(?:已|被|全部|全员|均|已被|全部被|已全部|已全数|全数|全部已|遭到|已遭|确认|全部已被|均已被)\s*)*(?:死亡|阵亡|击败|消灭|击杀|歼灭|全灭|战死|身亡|退场|撤离|脱离战斗|战斗结束)/.test(state.trim())||/^(?:已)?(?:无|没有)存活/.test(state.trim());
 }
 function activeNames(raw){return [...new Set(splitNames(raw).filter(n=>!/^(?:待确认|待核对|未知|不明|暂无|无|无人|暂时无人应对|无人应对|暂未应对|暂无应对|无人接战|无人交战|待分配|不详|暂无对手|暂无人员|未接战|未确认|待定|全员|小队|我方|全体成员|—|-)$/.test(n)))]}
 function contactGroups(m){
   const all=teamList(m),groups=all.filter(t=>!/^归属待确认/.test(t.name)&&(t.name||t.members||t.combat||t.orders||t.hurt.length));
-  const combat=groups.some(t=>t.combat&&(!t.pairs.length||t.pairs.some(a=>!defeatedState(a[2]))));
+  const combat=groups.some(t=>t.combat&&(!t.pairs.length||t.pairs.some(a=>!sceneryTarget(a[1])&&!defeatedState(a[2]))));
   const wounds=t=>t.hurt.filter(([n,s])=>activeNames(n).length&&abnormal(s));
   if(!combat)return [{...team(),hurt:all.flatMap(wounds)}];
   const out=groups.map(t=>{
     const targets=new Map();
     if(t.combat)for(const [actors,target,state,detail] of t.pairs){
-      const key=target.trim();if(!key||!activeNames(key).length)continue;
+      const key=target.trim();if(!key||sceneryTarget(key)||!activeNames(key).length)continue;
       if(defeatedState(state)){targets.delete(key);continue}
       const prev=targets.get(key)||['',key,'',''];
       targets.set(key,[activeNames(prev[0]+'、'+actors).join('、')||'暂时无人应对',key,state||prev[2],[...new Set([prev[3],detail].filter(Boolean))].join('；')]);

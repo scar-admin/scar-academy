@@ -117,18 +117,18 @@ function planFormation(doc,proposal){
   const next=structuredClone(proposal.teams),warnings=[],history=[];
   const fatalities=new Set();
   const owners=new Map(),unknown=new Set(activeNames(proposal.unknown.join('、')));
-  const recovered=new Set(proposal.recovered.map(s=>s.trim())),dead=new Set(proposal.defeated.map(s=>s.trim()));
+  const recovered=new Set(proposal.recovered.map(s=>s.trim())),dead=new Set(proposal.defeated.map(s=>s.trim()).filter(s=>!sceneryTarget(s)));
   const oldHurt=new Map(),oldTargets=new Set();
   for(const t of doc.teams){
     for(const [n,state] of t.hurt)if(abnormal(state))oldHurt.set(n,state);
-    for(const [,enemy] of t.pairs)oldTargets.add(enemy);
+    for(const [,enemy] of t.pairs)if(!sceneryTarget(enemy))oldTargets.add(enemy);
   }
   for(const t of next){
     t.name=t.name.trim();t.orders=t.orders.trim();
     for(const n of activeNames(t.members)){
       if(owners.has(n))unknown.add(n);else owners.set(n,t);
     }
-    for(const [,enemy,state] of t.pairs)if(defeatedState(state)){dead.add(enemy.trim());if(/死亡|阵亡/.test(state))fatalities.add(enemy.trim())}
+    for(const [,enemy,state] of t.pairs)if(!sceneryTarget(enemy)&&defeatedState(state)){dead.add(enemy.trim());if(/死亡|阵亡/.test(state))fatalities.add(enemy.trim())}
   }
   for(const t of doc.teams){
     for(const n of [...splitNames(t.members),...t.hurt.map(r=>r[0]),...t.pairs.flatMap(r=>splitNames(r[0]))]){
@@ -151,7 +151,7 @@ function planFormation(doc,proposal){
     t.hurt=[...states];
     const pairs=new Map(),hadPairs=t.pairs.length>0;
     for(const [actors,target,state,detail] of t.pairs){
-      const enemy=target.trim();if(dead.has(enemy))continue;
+      const enemy=target.trim();if(sceneryTarget(enemy)||dead.has(enemy))continue;
       const names=activeNames(actors).filter(n=>local(n)||next.length===1);
       if(names.length!==activeNames(actors).length)warnings.push(t.name+' 对 '+enemy+' 的交手人待确认');
       const row=pairs.get(enemy)||['',enemy,'',''];
@@ -180,11 +180,13 @@ function previewFormation(result,doc,notes){
   const plan=planFormation(doc,data),box=node('section','','aiChange');
   const label=node('label'),use=node('input');use.type='checkbox';use.id='useFormation';use.checked=true;
   label.append(use,document.createTextNode(' 同时采纳分队方案 · '+plan.teams.length+' 组'));box.append(label);
+  if(result.unverified)box.append(node('p','已排除 '+result.unverified+' 条缺乏主持敌对依据或属于环境障碍的交手记录。'));
   const describe=t=>[t.name||'未命名',t.combat?'战斗中':'非战斗',t.members||'成员待确认',t.orders,...t.hurt.map(r=>'异常：'+r.join(' · ')),...t.pairs.map(([a,b,c,d])=>a+' → '+b+' '+c+' '+d)].filter(Boolean).join('\n');
   for(const t of plan.teams)box.append(node('p',describe(t)));
   for(const line of [...plan.warnings,...plan.history.map(h=>'追加经过：'+h[2])])box.append(node('strong',line+'\n'));
   const prev=node('details');prev.append(node('summary','对比原分队'),node('p',doc.teams.map(describe).join('\n\n')));box.append(prev);
   const proof=node('details');proof.append(node('summary','核对分队依据 · 主持原文'));
   for(const i of data.sources){const m=notes.find(n=>n.seq===result.ids[i-1]);if(m)proof.append(node('p',displayTime(m.time)+'\n'+m.body))}
+  for(const item of result.enemyProof||[])proof.append(node('p',item.target+' · 主持依据：'+item.quote));
   box.append(proof);root.prepend(box);return plan;
 }
