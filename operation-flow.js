@@ -104,6 +104,7 @@ async function persist(cmd,report){
   clearAI();run.draft=report;dirty=false;renderFlow();
 }
 async function analyzeNew(){
+
   checkPeriod();const fresh=leftToRead();
   if(!fresh.length)return '没有新增消息，原简报和经过保持不变。';
   const doc=readModel(),all=candidates(),notes=all.filter(a=>!processed.has(a.seq));
@@ -188,6 +189,7 @@ function openPane(id){
   }
   $('deskScroll').scrollTop=0;
   if(id==='analysisPane')renderFlow();
+
 }
 for(const tab of $('deskNav').children){
   tab.onclick=()=>{openPane(tab.dataset.pane);$('notice').textContent=''};

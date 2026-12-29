@@ -30,6 +30,7 @@ if($('cutoff'))$('cutoff').onchange=()=>{$('cutoff').dataset.manual='1';clearAI(
 if($('includeMoves'))$('includeMoves').onchange=clearAI;
 async function generateCloud(full){
   checkPeriod();
+  if(aiDraft)throw Error('已有分析未确认，请先采纳或舍弃。');
   if(pending.length)throw Error('请先处理待补录批次。');
   if(dirty)throw Error('先保存草稿和主持署名，让云端以最新编辑为准。');
   await pull();
@@ -106,7 +107,7 @@ async function generateCloud(full){
   if(sendMoves||before.moves.length)showMoves(doc,before);
   aiDraft={round:sendMoves||!players.length?round:{...round,ids:unchanged?round.ids:[]},plan,tags,doc,snapshot,fresh,host:latestNote.time,sent:rows.at(-1).time,full};
   $('aiPreview').hidden=false;
-  return '云端预览已生成。采纳仅保存私有草稿，请核对分队和伤势。';
+  return '云端预览已生成，请在结果末尾采纳或舍弃。';
 }
 $('cloudNew').onclick=()=>task(()=>generateCloud(false));
 $('cloudAll').onclick=()=>task(()=>generateCloud(true));
@@ -115,9 +116,8 @@ $('cloudAll').onclick=()=>task(()=>generateCloud(true));
 function planFormation(doc,proposal){
   const next=structuredClone(proposal.teams),warnings=[],history=[];
   const fatalities=new Set();
-  const owners=new Map(),unknown=new Set(proposal.unknown.map(s=>s.trim()));
+  const owners=new Map(),unknown=new Set(activeNames(proposal.unknown.join('、')));
   const recovered=new Set(proposal.recovered.map(s=>s.trim())),dead=new Set(proposal.defeated.map(s=>s.trim()));
-  const defeatedState=s=>/^(?:已)?(?:死亡|阵亡|击败|被击败|消灭)$/.test(s.trim());
   const oldHurt=new Map(),oldTargets=new Set();
   for(const t of doc.teams){
     for(const [n,state] of t.hurt)if(abnormal(state))oldHurt.set(n,state);
@@ -125,14 +125,14 @@ function planFormation(doc,proposal){
   }
   for(const t of next){
     t.name=t.name.trim();t.orders=t.orders.trim();
-    for(const n of new Set(splitNames(t.members))){
+    for(const n of activeNames(t.members)){
       if(owners.has(n))unknown.add(n);else owners.set(n,t);
     }
     for(const [,enemy,state] of t.pairs)if(defeatedState(state)){dead.add(enemy.trim());if(/死亡|阵亡/.test(state))fatalities.add(enemy.trim())}
   }
   for(const t of doc.teams){
     for(const n of [...splitNames(t.members),...t.hurt.map(r=>r[0]),...t.pairs.flatMap(r=>splitNames(r[0]))]){
-      if(!owners.has(n)&&n!=='待确认')unknown.add(n);
+      if(!owners.has(n)&&activeNames(n).length&&(next.length>1||oldHurt.has(n)))unknown.add(n);
     }
   }
   for(const t of next){
@@ -152,13 +152,13 @@ function planFormation(doc,proposal){
     const pairs=new Map(),hadPairs=t.pairs.length>0;
     for(const [actors,target,state,detail] of t.pairs){
       const enemy=target.trim();if(dead.has(enemy))continue;
-      const names=splitNames(actors).filter(local);
-      if(names.length!==splitNames(actors).length)warnings.push(t.name+' 对 '+enemy+' 的交手人待确认');
+      const names=activeNames(actors).filter(n=>local(n)||next.length===1);
+      if(names.length!==activeNames(actors).length)warnings.push(t.name+' 对 '+enemy+' 的交手人待确认');
       const row=pairs.get(enemy)||['',enemy,'',''];
       row[0]=[...new Set([...splitNames(row[0]),...names])].join('、');
       row[2]=state.trim()||row[2];row[3]=detail.trim()||row[3];pairs.set(enemy,row);
     }
-    t.pairs=[...pairs.values()];for(const row of t.pairs)row[0]||='待确认';
+    t.pairs=[...pairs.values()];for(const row of t.pairs)row[0]||='暂时无人应对';
     t.combat=t.pairs.length>0||(t.combat&&!hadPairs);
   }
   if(unknown.size){

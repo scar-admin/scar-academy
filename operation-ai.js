@@ -79,6 +79,14 @@ function showChanges(doc,before,full,notes,duplicates){
 }
 $('aiStop').onclick=()=>aiController?.abort();
 $('aiDrop').onclick=()=>{clearAI();$('notice').textContent='已舍弃，进度未变。'};
+// 分析是临时提案，未明确采纳时禁止写入或清掉它。
+const guardedActions=new Set(['store','preview','publish','draw','restore','hide','clearDraft','switchRun','analyze','cloudNew','cloudAll','cutoff','includeMoves','file','files','folder','one']);
+$('desk').addEventListener('click',e=>{
+  if(!aiDraft||!guardedActions.has(e.target.closest('button,input,select')?.id))return;
+  e.preventDefault();e.stopImmediatePropagation();openPane('analysisPane');
+  alert('还有 AI 分析没有确认。请先选择「采纳并保存私有草稿」或「舍弃」，再继续操作。');
+  $('aiApply').scrollIntoView({block:'center'});
+},true);
 $('aiApply').onclick=()=>task(async()=>{
   checkPeriod();const {tags,doc,snapshot,fresh,host,sent,full}=aiDraft;
   if(snapshot!==aiSnapshot())throw Error('简报或记录设置已变更，请重新生成。');
@@ -90,8 +98,6 @@ $('aiApply').onclick=()=>task(async()=>{
   processed=new Set([...processed,...fresh.map(m=>m.seq)]);lastSent=sent;lastHost=host;autoValues={...(aiDraft.movesOnly?autoValues:{settled:doc.settled}),round:aiDraft.round||autoValues.round};
   try{await persist('save',JSON.stringify(saved))}catch(e){[processed,lastSent,lastHost,autoValues]=previous;throw e}
   fill(saved);
-  for(const [i,tag] of tags.entries())if(tag!=='保留'){
-    const el=$('steps').children[i];el.prepend(node('strong',tag,'aiTag'+tag));
-  }
+  for(const [i,tag] of tags.entries())if(tag!=='保留')$('steps').children[i].prepend(node('strong',tag,'aiTag'+tag));
   openPane(selected?'teamsPane':'briefPane');return selected?'已保存分队及私有简报，请逐队核对后再发布。':'已保存私有草稿与进度，原分队不变。';
 });

@@ -13,7 +13,7 @@ function paintField(canvas,model){
     c.fillStyle='#061b2d';c.fillRect(0,0,w,h);for(let i=0;i<w;i+=28)line([[i,0],[i,h]],'#14384a');for(let i=0;i<h;i+=28)line([[0,i],[w,i]],'#14384a');
     const ax=w<700?w*.5:x,ay=w<700?h*.28:h*.5,ry=w<700?54:h*.36,rx=Math.min(w*.22,210);
     for(let i=1;i<5;i++){c.beginPath();c.arc(ax,ay,ry*i/3,0,Math.PI*2);c.strokeStyle='#1a5264';c.stroke()}
-    const lines=teamList(model).filter(t=>t.combat).flatMap(t=>t.pairs.map(([a,b])=>[t.name?t.name+' / '+a:a,b]));
+    const lines=contactGroups(model).flatMap((t,i,groups)=>t.pairs.map(([a,b])=>[groups.length>1?t.name+' / '+a:a,b]));
     if(scene==='map')lines.slice(0,10).forEach(([a,b],i,list)=>{const py=ay+ry*(2*i/Math.max(1,list.length-1)-1);line([[ax-rx,py],[ax+rx,py]],'#467583');disk(ax-rx,py,4,'#5ff');disk(ax+rx,py,4,'#ff8981');c.font='bold 11px sans-serif';c.fillStyle='#cbffff';c.textAlign='right';c.fillText(a,ax-rx-9,py+4,w*.19);c.textAlign='left';c.fillStyle='#ffb3a1';c.fillText(b,ax+rx+9,py+4,w*.19)});return;
   }
   for(let i=0;i<550;i++)disk(rand()*w,rand()*h,rand()*1.05,'#ffedd59c');
@@ -46,7 +46,7 @@ function chooseScene(m){
   const words=[m.where,m.stage,m.now,...(m.steps||[]).filter(s=>s[0]==='进行中').flat().slice(1)].join(' ');
   if(/城堡|梦境|小丑|三扇门|三道门/.test(words))return 'castle';
   if(/荆棘|森林|密林|月夜/.test(words))return 'forest';
-  return teamList(m).some(t=>t.combat&&t.pairs.length)?'map':'signal';
+  return contactGroups(m).some(t=>t.pairs.length)?'map':'signal';
 }
 function drawCastle(c,w,h,rand){
   // 固定舞台坐标，手机上将门廊上移，避免遮挡标题。

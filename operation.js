@@ -63,20 +63,29 @@ function show(m,title,status){
     for(const [name,text] of m.moves){const item=node('div','','moveRow');item.append(unit(name),node('p',text));moves.append(item)}
     $('content').hidden=false;
   }
-  const area=$('battle');area.replaceChildren();const groups=teamList(m).filter(t=>t.combat||t.name||t.orders||t.members||t.hurt.length);area.hidden=!groups.length;
-  if(!groups.length)return;
-  const heading=node('h2',groups.length>1?'分队态势 ':'行动态势 ');heading.append(node('small','02 / CONTACT'));area.append(heading);
+  const area=$('battle');area.replaceChildren();const groups=contactGroups(m);
+  const split=groups.length>1,visible=split||groups.some(t=>t.pairs.length||t.hurt.length);
+  area.hidden=!visible;if(!visible)return;
+  if(split||groups[0].pairs.length){const heading=node('h2',split?'分队态势 ':'行动态势 ');heading.append(node('small','02 / CONTACT'));area.append(heading)}
   for(const t of groups){
-    const section=node('section','','team');area.append(section);const bar=node('div','','heading');section.append(bar);
-    bar.append(node('h3',t.name||(t.combat?'交战态势':'现场动态')));
-    if(t.members){const members=node('div','','side');for(const a of splitNames(t.members))members.append(unit(a));section.append(members)}
-    if(t.orders)section.append(node('p',t.orders));
-    if(t.combat)bar.append(node('b',new Set(t.pairs.map(a=>a[1])).size+' 名敌方目标'));
-    const wounds=node('div','','side');for(const [name,state] of t.hurt.filter(a=>abnormal(a[1]))){if(!wounds.childElementCount)wounds.append(node('small',t.combat?'我方异常':'上轮战斗结果 · 未恢复'));const p=unit(name);p.append(badge(state));wounds.append(p)}section.append(wounds);
-    if(!t.combat)continue;
+    if(!split&&!t.hurt.length&&!t.pairs.length)continue;
+    const section=node('section','','team');area.append(section);
+    if(split&&!t.unassigned){
+      const bar=node('div','','heading');section.append(bar);
+      bar.append(node('h3',t.name),node('b',t.pairs.length+' 名敌方目标'));
+      const members=node('div','','side');for(const name of activeNames(t.members))members.append(unit(name));
+      if(members.childElementCount)section.append(members);
+      if(t.orders)section.append(node('p',t.orders));
+    }
+    if(t.hurt.length){
+      const wounds=node('div','','side');wounds.append(node('small','我方异常'));
+      for(const [name,state] of t.hurt){const p=unit(name);p.append(badge(state));wounds.append(p)}section.append(wounds);
+    }
     for(const [names,target,state,threat] of t.pairs){
       const row=node('div','','duel'),a=node('div','','side'),b=node('div',target,'enemy');
-      for(const name of splitNames(names))a.append(unit(name));if(abnormal(state))b.append(badge(state));
+      for(const name of activeNames(names))a.append(unit(name));
+      if(!a.childElementCount)a.append(node('small','暂时无人应对'));
+      if(abnormal(state))b.append(badge(state));
       row.append(a,node('span','VS','vs'),b,node('div',threat,'threat'));section.append(row);
     }
   }
@@ -121,7 +130,7 @@ function overview(){
   $('commit').hidden=$('discard').hidden=!pending.length;
 }
 function parseRows(id,n){return $(id).value.split('\n').filter(l=>l.trim()).map((l,i)=>{
-  const a=l.split(/[|｜]/).map(s=>s.trim());if(a.length!==n||!a[0]||!a[1])throw Error(`${id==='hurt'?'我方状态':id==='moveRows'?'本轮行动':'交手关系'}第 ${i+1} 行应有 ${n} 栏，用 ｜ 分隔。`);return a;
+  const a=l.split(/[|｜]/).map(s=>s.trim());if(id==='pairs'&&!a[0])a[0]='暂时无人应对';if(a.length!==n||!a[0]||!a[1])throw Error(`${id==='hurt'?'我方状态':id==='moveRows'?'本轮行动':'交手关系'}第 ${i+1} 行应有 ${n} 栏，用 ｜ 分隔。`);return a;
 })}
 function readModel(){
   const m=blank();for(const k of fields)m[k]=$(k).value.trim();m.scene=$('scene').value;m.seed=seed;m.title=$('titleEdit').value.trim();
@@ -186,7 +195,7 @@ $('desk').oncancel=e=>{
 };
 $('authCancel').onclick=$('authClose').onclick=$('close').onclick=()=>{
   if(working&&!aiController)return;
-  if((dirty||pending.length||$('bodyText').value.trim())&&!confirm('退出将放弃未保存的编辑和待补录记录。已保存的草稿不会丢失，确定退出？'))return;
+  if((aiDraft||dirty||pending.length||$('bodyText').value.trim())&&!confirm('退出将放弃未保存的分析、编辑和待补录记录。已保存的草稿不会丢失，确定退出？'))return;
   $('desk').close();reset();$('maintain').focus({preventScroll:true});
   if(location.hash==='#desk')history.replaceState(null,'',location.pathname+location.search);
 };
@@ -284,6 +293,32 @@ function relationHints(notes){
 
 function team(){return {name:'',members:'',orders:'',combat:false,hurt:[],pairs:[]}}
 function teamList(m){return m.teams.length?m.teams:[{...team(),combat:m.combat,hurt:m.hurt,pairs:m.pairs}]}
+function defeatedState(state){
+  return /^(?:(?:已|被|全部|全员|均|已被|全部被|已全部|已全数|全数|全部已|遭到|已遭|确认|全部已被|均已被)\s*)*(?:死亡|阵亡|击败|消灭|击杀|歼灭|全灭|战死|身亡|退场|撤离|脱离战斗|战斗结束)/.test(state.trim())||/^(?:已)?(?:无|没有)存活/.test(state.trim());
+}
+function activeNames(raw){return [...new Set(splitNames(raw).filter(n=>!/^(?:待确认|待核对|未知|不明|暂无|无|无人|暂时无人应对|无人应对|暂未应对|暂无应对|无人接战|无人交战|待分配|不详|暂无对手|暂无人员|未接战|未确认|待定|全员|小队|我方|全体成员|—|-)$/.test(n)))]}
+function contactGroups(m){
+  const all=teamList(m),groups=all.filter(t=>!/^归属待确认/.test(t.name)&&(t.name||t.members||t.combat||t.orders||t.hurt.length));
+  const combat=groups.some(t=>t.combat&&(!t.pairs.length||t.pairs.some(a=>!defeatedState(a[2]))));
+  const wounds=t=>t.hurt.filter(([n,s])=>activeNames(n).length&&abnormal(s));
+  if(!combat)return [{...team(),hurt:all.flatMap(wounds)}];
+  const out=groups.map(t=>{
+    const targets=new Map();
+    if(t.combat)for(const [actors,target,state,detail] of t.pairs){
+      const key=target.trim();if(!key||!activeNames(key).length)continue;
+      if(defeatedState(state)){targets.delete(key);continue}
+      const prev=targets.get(key)||['',key,'',''];
+      targets.set(key,[activeNames(prev[0]+'、'+actors).join('、')||'暂时无人应对',key,state||prev[2],[...new Set([prev[3],detail].filter(Boolean))].join('；')]);
+    }
+    return {...t,hurt:wounds(t),pairs:[...targets.values()]};
+  });
+  const unassigned=all.filter(t=>!groups.includes(t)).flatMap(wounds);
+  if(unassigned.length){
+    if(out.length===1)out[0].hurt.push(...unassigned);
+    else out.push({...team(),unassigned:true,hurt:unassigned});
+  }
+  return out;
+}
 function splitNames(raw){return raw.split(/[、，,]/).map(s=>s.trim()).filter(Boolean)}
 let teams=[team()],active=0;
 function saveTeam(){
