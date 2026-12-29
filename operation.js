@@ -19,6 +19,8 @@ function model(raw){
   if(data?.format!=='scar-field-1')return {...blank(),now:raw};
   const out=blank();for(const k of fields)out[k]=String(data[k]||'');
   for(const [key,n] of [['pairs',4],['hurt',2],['moves',2]]){
+    // 旧版简报不含 moves；未提供的列表沿用 blank() 的空数组。
+    if(data[key]==null)continue;
     if(!Array.isArray(data[key])||data[key].some(a=>!Array.isArray(a)||a.length!==n||a.some(v=>typeof v!=='string')))throw Error('请核对战况字段。');
     out[key]=data[key];
   }
