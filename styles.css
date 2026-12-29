@@ -953,61 +953,7 @@ body.sidebar-open .stage {
 }
 
 /* RS：基础银灰冷钢 */
-.rank-RS {
-  background: linear-gradient(145deg, #273244, #141b27);
-  color: #cbd5e1;
-  border: 1.5px solid #64748b;
-  box-shadow: 0 0 8px rgba(100, 116, 139, 0.25);
-}
-/* BE：精锐青蓝 */
-.rank-BE {
-  background: linear-gradient(145deg, #0c3b52, #091e30);
-  color: #38bdf8;
-  border: 1.5px solid #0ea5e9;
-  box-shadow: 0 0 14px rgba(14, 165, 233, 0.45), inset 0 0 10px rgba(56, 189, 248, 0.25);
-}
-/* RE：高危紫晶流光 */
-.rank-RE {
-  background: linear-gradient(135deg, #3b0764 0%, #6d28d9 52%, #1e1b4b 100%);
-  color: #f5d0fe;
-  border: 1.5px solid #c084fc;
-  box-shadow: 0 0 18px rgba(192, 132, 252, 0.65), inset 0 0 12px rgba(232, 121, 249, 0.35);
-  text-shadow: 0 0 8px rgba(240, 171, 252, 0.9);
-}
-/* NE：中坚炽金流光 */
-.rank-NE {
-  background: linear-gradient(135deg, #fffbeb 0%, #f59e0b 28%, #ef4444 58%, #f43f5e 78%, #fde047 100%);
-  background-size: 220% 220%;
-  animation: neShimmer 3.2s linear infinite;
-  color: #111827;
-  border: 1.5px solid #fef08a;
-  box-shadow: 0 0 22px rgba(251, 191, 36, 0.8), 0 0 36px rgba(244, 63, 94, 0.4);
-}
-/* SE：资深绯红曜金熔流 */
-.rank-SE {
-  background: linear-gradient(135deg, #450a0a 0%, #be123c 28%, #ef4444 54%, #f59e0b 80%, #fef08a 100%);
-  background-size: 230% 230%;
-  animation: neShimmer 2.6s linear infinite;
-  color: #fffbeb;
-  border: 1.5px solid #fda4af;
-  box-shadow: 0 0 24px rgba(244, 63, 94, 0.9), 0 0 42px rgba(245, 158, 11, 0.5), inset 0 0 12px rgba(254, 240, 138, 0.4);
-  text-shadow: 0 0 10px rgba(254, 240, 138, 0.95);
-}
-/* SS：高级资深幻彩白金棱镜 */
-.rank-SS {
-  background: linear-gradient(135deg, #ffffff 0%, #67e8f9 20%, #c084fc 42%, #fb7185 64%, #fde047 84%, #ffffff 100%);
-  background-size: 260% 260%;
-  animation: neShimmer 2.2s linear infinite;
-  color: #090d16;
-  border: 1.5px solid #ffffff;
-  box-shadow: 0 0 26px rgba(103, 232, 249, 0.95), 0 0 46px rgba(192, 132, 252, 0.7), 0 0 60px rgba(253, 224, 71, 0.45);
-  text-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
-}
-@keyframes neShimmer {
-  0% { background-position: 0% 50%; }
-  50% { background-position: 100% 50%; }
-  100% { background-position: 0% 50%; }
-}
+/* 各级色框由 rank-badges.css 与晋升页共用。 */
 
 /* 代号独立竖向框体 */
 .codename-box {

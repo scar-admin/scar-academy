@@ -1,6 +1,6 @@
 (() => {
-  const SUPABASE_URL = 'https://frfkfjlugcblmjxrjxmq.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_QLif4fZ1ibzCibRLgj_IEg_i7hIY754';
+  const { url: SUPABASE_URL, key: SUPABASE_KEY } = window.SCAR_DB;
+
   const ALL_SQUAD_ID = '__ALL__';
   const FACULTY_SQUAD_ID = 'sq-faculty';
   const UNASSIGNED_SQUAD_ID = 'sq-unassigned';
@@ -163,6 +163,8 @@
   let hasExtendedCols = true;
   let hasDocCols = true;
   let hasAvatarColumn = false;
+  let hasInitialRank = false;
+  const rankUpgrade = '请先在 Supabase 执行 initial-rank.sql 并刷新档案，再保存等级。';
   const avatarUpgrade = '尚未读取到头像字段，请先运行 avatar-upgrade.sql 并刷新档案。';
   const avatarEditor = createAvatarEditor({
     academies: ACADEMIES,
@@ -372,6 +374,7 @@
     charCodename: document.getElementById('charCodename'),
     charRealName: document.getElementById('charRealName'),
     charRank: document.getElementById('charRank'),
+    charInitialRank: document.getElementById('charInitialRank'),
     charGender: document.getElementById('charGender'),
     charSquad: document.getElementById('charSquad'),
     charGradeLabel: document.getElementById('charGradeLabel'),
@@ -685,6 +688,14 @@
       }
     }
 
+    hasInitialRank = false;
+    try {
+      const rows = sb ? (await sb.from('characters').select('id,initial_rank').throwOnError()).data
+                      : await fetchRestTable('characters?select=id,initial_rank');
+      const initials = new Map(rows.map(row => [row.id,row.initial_rank]));
+      hasInitialRank = chData.every(row => initials.has(row.id));
+      chData.forEach(row => { row.initial_rank = initials.get(row.id); });
+    } catch (err) { console.warn(rankUpgrade, err); }
     if (sb && hasAvatarColumn === false && isAdmin && (!hasDocCols || !hasExtendedCols)) {
       const extra = await sb.from('characters').select('id, avatar_crop');
       hasAvatarColumn = !extra.error;
@@ -701,6 +712,7 @@
         realName: row.real_name || preset.realName || '',
         docUrl: row.doc_url || preset.docUrl || '',
         rank: row.rank,
+        initialRank: row.initial_rank || row.rank,
         gender: row.gender || '男',
         majorAcademy: row.major_academy,
         minorAcademy: row.minor_academy || '',
@@ -1248,7 +1260,8 @@
           ${ch.realName ? `<div class="detail-realname">${escapeHtml(ch.realName)}</div>` : ''}
           <div class="detail-meta-list">
             ${realNameHtml}
-            <div><strong>评　　级：</strong>${escapeHtml(rankMeta.name)}（${escapeHtml(ch.rank)}）</div>
+            <div><strong>初始等级：</strong>${escapeHtml(ch.initialRank)}</div>
+            <div><strong>当前评级：</strong>${escapeHtml(rankMeta.name)}（${escapeHtml(ch.rank)}）</div>
             <div><strong>性　　别：</strong>${escapeHtml(ch.gender || '男')}</div>
             <div><strong>小　　队：</strong>${escapeHtml(squadName)}</div>
             <div><strong>${isFaculty ? '教职身份' : '当前年级'}：</strong>${escapeHtml(ch.grade)}</div>
@@ -1365,6 +1378,10 @@
     avatarEditor.preview(url,els.charGender.value);
   }
 
+  els.charInitialRank.innerHTML = '<option value="">请选择初始等级</option>' + els.charRank.innerHTML;
+  els.charInitialRank.addEventListener('change', () => {
+    if (!els.charId.value) els.charRank.value = els.charInitialRank.value;
+  });
   function openEditor(charId = null) {
     const editing = charId ? state.characters.find(c => c.id === charId) : null;
     els.editorTitle.textContent = editing ? `编辑档案 · ${editing.codename}` : '录入新成员';
@@ -1372,7 +1389,8 @@
     els.charCodename.value = editing ? editing.codename : '';
     if (els.charRealName) els.charRealName.value = editing ? (editing.realName || '') : '';
     if (els.charDocUrl) els.charDocUrl.value = editing ? (editing.docUrl || '') : '';
-    els.charRank.value = editing ? editing.rank : 'RS';
+    els.charInitialRank.value = editing ? editing.initialRank : '';
+    els.charRank.value = editing ? editing.rank : '';
     els.charGender.value = editing ? (editing.gender || '男') : '男';
     els.charImageFile.value = '';
     populateSquadSelect(editing ? editing.squadId : activeSquadId);
@@ -1702,6 +1720,8 @@
   els.charForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!isAdmin || !sb || els.saveCharBtn.disabled) return;
+    if (!hasInitialRank) return alert(rankUpgrade);
+    if (RANK_WEIGHT[els.charInitialRank.value] > RANK_WEIGHT[els.charRank.value]) return alert('当前等级不能低于初始等级。');
     if (avatarEditor.dirty && !hasAvatarColumn) return alert(avatarUpgrade);
     const crop = avatarEditor.crop;
     const cropChanged = avatarEditor.dirty;
@@ -1738,6 +1758,7 @@
         squad_id: squadId,
         codename: cleanCodename,
         rank: els.charRank.value,
+        initial_rank: els.charInitialRank.value,
         gender: els.charGender.value,
         grade: els.charGrade.value,
         major_academy: major,
@@ -1867,14 +1888,16 @@
         ? line.split('\t').map(c => c.trim())
         : line.split(/[,，]/).map(c => c.trim());
 
-      if (idx === 0 && (cols[0].includes('小队') || cols[0].includes('分组') || cols[1]?.includes('代号'))) return;
+      if (idx === 0 && (cols[1] === '代号' || cols[2]?.includes('等级'))) return;
 
       const rawSquad = cols[0] || '';
       const isFaculty = rawSquad === '教职工';
       const isUnassigned = ['暂无小队', '暂无', '未分组学员', '未分组'].includes(rawSquad);
       const squadName = isUnassigned ? '暂无小队' : rawSquad;
       const codename = (cols[1] || '').slice(0, 6);
-      const rank = normalizeRank(cols[2]);
+      const existing = state.characters.find(c => c.codename === codename);
+      const rank = normalizeRank(cols[2] || cols[7]);
+      const initialRank = cols[7] ? normalizeRank(cols[7]) : existing?.initialRank || rank;
       const gender = (cols[3] || '').includes('女') ? '女' : '男';
       const grade = normalizeGradeOrRole(cols[4], isFaculty);
       const major = normalizeAcademy(cols[5]);
@@ -1885,9 +1908,9 @@
       if (!squadName) error = '缺少小队/分组';
       else if (!codename) error = '缺少代号';
       else if (!rank) error = '等级需为 RS/BE/RE/NE/SE/SS';
+      else if (!initialRank || RANK_WEIGHT[initialRank] > RANK_WEIGHT[rank]) error = '初始等级无效或高于当前等级';
       else if (!major) error = `主修需为 ${validAcademies.join('/')}`;
 
-      const existing = state.characters.find(c => c.codename === codename);
       let status = 'ok';
       let statusText = '新增';
       if (error) {
@@ -1899,7 +1922,7 @@
       }
 
       parsedBatchRows.push({
-        squadName, isFaculty, isUnassigned, codename, rank: rank || cols[2] || '', gender, grade,
+        squadName, isFaculty, isUnassigned, codename, initialRank, rank: rank || cols[2] || '', gender, grade,
         major: major || cols[5] || '', minor, status, statusText,
         existingId: existing ? existing.id : null
       });
@@ -1918,7 +1941,7 @@
         <td class="tag-${r.status}">${escapeHtml(r.statusText)}</td>
         <td>${escapeHtml(r.squadName)}</td>
         <td>${escapeHtml(r.codename)}</td>
-        <td>${escapeHtml(r.rank)}</td>
+        <td>${escapeHtml(r.initialRank || '—')} → ${escapeHtml(r.rank)}</td>
         <td>${escapeHtml(r.gender)}</td>
         <td>${escapeHtml(r.grade)}</td>
         <td>${escapeHtml(r.major)}</td>
@@ -1935,20 +1958,20 @@
 
   els.fillBatchSampleBtn.addEventListener('click', () => {
     els.batchTextInput.value = [
-      '小队/分组\t代号\t等级\t性别\t年级/身份\t主修学院\t辅修学院',
+      '小队/分组\t代号\t当前等级\t性别\t年级/身份\t主修学院\t辅修学院\t初始等级',
       '教职工\t苍穹院长\tSS\t男\t院长\t研究\t',
       '教职工\t夜枭导师\tSE\t女\t教师\t攻坚\t',
-      '苍穹先遣队\t白鸦\tNE\t男\t四年级\t攻坚\t侦查',
+      '苍穹先遣队\t白鸦\tNE\t男\t四年级\t攻坚\t侦查\tRE',
       '暂无小队\t千纸鹤\tBE\t女\t一年级\t辅助\t医疗'
     ].join('\n');
     parseBatchRosterText();
   });
 
   els.downloadTemplateBtn.addEventListener('click', () => {
-    const csv = '\uFEFF小队/分组,代号,等级(RS/BE/RE/NE/SE/SS),性别(男/女),年级(一~四年级)或教职身份(院长/教师),主修学院,辅修学院(可空)\n' +
+    const csv = '\uFEFF小队/分组,代号,当前等级(RS/BE/RE/NE/SE/SS),性别(男/女),年级(一~四年级)或教职身份(院长/教师),主修学院,辅修学院(可空),初始等级(可空)\n' +
       '教职工,苍穹院长,SS,男,院长,研究,\n' +
       '教职工,夜枭导师,SE,女,教师,攻坚,\n' +
-      '苍穹先遣队,白鸦,NE,男,四年级,攻坚,侦查\n' +
+      '苍穹先遣队,白鸦,NE,男,四年级,攻坚,侦查,RE\n' +
       '暂无小队,青铃,RS,女,一年级,医疗,\n';
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -1960,6 +1983,7 @@
   });
 
   els.runBatchRosterBtn.addEventListener('click', async () => {
+    if (!hasInitialRank) return alert(rankUpgrade);
     const validRows = parsedBatchRows.filter(r => r.status !== 'err');
     if (validRows.length === 0) return;
     els.runBatchRosterBtn.disabled = true;
@@ -1997,6 +2021,7 @@
             squad_id,
             codename: r.codename,
             rank: r.rank,
+            initial_rank: r.initialRank,
             gender: r.gender,
             grade: r.grade,
             major_academy: r.major,
@@ -2013,6 +2038,7 @@
             squad_id,
             codename: r.codename,
             rank: r.rank,
+            initial_rank: r.initialRank,
             gender: r.gender,
             grade: r.grade,
             major_academy: r.major,

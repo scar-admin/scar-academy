@@ -594,6 +594,7 @@ body[data-category=campus] #timeline button { max-width:112px; }
 }
 
   </style>
+  <link rel="stylesheet" href="promotion.css" />
 </head>
 <body>
   <div class="bg-grid"></div>
@@ -665,6 +666,10 @@ body[data-category=campus] #timeline button { max-width:112px; }
     <footer><output id="position" aria-live="polite"></output></footer>
   </main>
   <button id="openRecord" hidden aria-haspopup="dialog" aria-controls="recordReader">查看行动记录</button>
+  <button id="openHonors" hidden aria-haspopup="dialog">主线称号</button>
+  <script src="academy-config.js"></script>
+  <script src="promotion-data.js"></script>
+  <script src="promotion.js"></script>
   <dialog id="recordReader" aria-labelledby="recordTitle">
     <header>
       <div>
@@ -988,6 +993,7 @@ window.storyArt = function (id) {
   const last = {main:0, campus:0};
   const filters = document.querySelectorAll('[data-category]');
   const openRecord = document.getElementById('openRecord');
+  const honors = document.getElementById('openHonors');
   let category, stories, count, cards, buttons;
 
   const byId = id => document.getElementById(id);
@@ -1090,7 +1096,9 @@ window.storyArt = function (id) {
     current = wrap(index);
     const story = stories[current];
     last[category] = current;
-    cards[current].append(openRecord);
+    cards[current].append(openRecord, honors);
+    honors.hidden = category !== 'main';
+    honors.onclick = () => window.ScarPromotion.openStory(story.id);
     byId('openRecord').hidden = !story.recordId;
     if (reader.open) reader.close();
     document.body.style.setProperty('--ink',story.color);
@@ -1114,7 +1122,7 @@ window.storyArt = function (id) {
   byId('prev').onclick = () => show(current - 1);
   byId('next').onclick = () => show(current + 1);
   document.addEventListener('keydown', e => {
-    if (reader.open || e.altKey || e.metaKey || e.ctrlKey) return;
+    if (document.querySelector('dialog[open]') || e.altKey || e.metaKey || e.ctrlKey) return;
     if (e.key === 'ArrowLeft') show(current - 1);
     if (e.key === 'ArrowRight') show(current + 1);
   });

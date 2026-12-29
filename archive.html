@@ -7,6 +7,7 @@
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
   <title>斯卡尔学院学员档案 // SCAR ACADEMY ARCHIVE</title>
+  <link rel="stylesheet" href="rank-badges.css" />
   <style>html,body{background:#060911;}</style>
   <script>
     (function () {
@@ -269,7 +270,11 @@
 
             <div class="form-row">
               <div class="form-group">
-                <label for="charRank">等级 *</label>
+                <label for="charInitialRank">初始等级 *</label>
+                <select id="charInitialRank" required></select>
+              </div>
+              <div class="form-group">
+                <label for="charRank">当前等级 *</label>
                 <select id="charRank" required>
                   <option value="RS">RS（预备愈痕者）</option>
                   <option value="BE">BE（新人愈痕者）</option>
@@ -391,6 +396,7 @@
         <p class="batch-tip">
           直接从 <strong>Excel / 腾讯文档表格</strong> 复制粘贴到下方（也支持逗号分隔），每行一人，列顺序：<br/>
           <code>小队/分组名称</code>、<code>代号</code>、<code>等级(RS/BE/RE/NE/SE/SS)</code>、<code>性别(男/女)</code>、<code>年级(一~四年级)或教职身份(院长/教师)</code>、<code>主修/所属学院</code>、<code>辅修学院(学生选填)</code><br/>
+          第 8 列可填 <code>初始等级</code>。第 3 列是当前等级，留空则跟随初始等级；不填第 8 列时，新成员沿用当前等级，覆盖旧成员时保留原初始等级。<br/>
           分组填 <code>暂无小队</code> 或 <code>教职工</code> 会自动归入固定页签；填新小队名会自动建队。
         </p>
         <div class="batch-toolbar">
@@ -491,6 +497,7 @@
       </div>
     </div>
   </dialog>
+  <script src="academy-config.js"></script>
   <script src="avatar.js"></script>
   <script src="avatar-editor.js"></script>
   <script>

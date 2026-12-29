@@ -42,10 +42,13 @@
   const pins = new Map();
   const europe = document.createElement('button');
   europe.className = 'intel intel-cluster';
-  europe.onclick = () => {
+  let clusterExpanded = false;
+  function expandCluster() {
+    clusterExpanded = true;
     camera.x = project(4); camera.y = 10-50; camera.zoom = 7;
     close(); draw();
-  };
+  }
+  europe.onclick = expandCluster;
   layer.append(europe);
   const clamp = (v,min,max) => Math.max(min, Math.min(max,v));
 
@@ -133,6 +136,7 @@
     camera.x = clamp(camera.x,-180,180); camera.y = clamp(camera.y,-80,90);
     map.setAttribute('transform',`translate(${cx-camera.x*scale} ${cy-camera.y*scale}) scale(${scale})`);
     const dense = NODES.filter(n=>matches(n) && n.lon>-4 && n.lon<10 && n.lat>46 && n.lat<54);
+    if (!selected && camera.zoom<2.6) clusterExpanded = false;
     const cluster = labels && camera.zoom<2.6 && dense.length>1 && !dense.includes(selected);
     europe.hidden = true;
     const places = new Map(pins);
@@ -185,8 +189,13 @@
     draw();
   }
   function reset() {
+    clusterExpanded = false;
     Object.assign(camera,{x:0,y:0,zoom:1});
     close(); draw();
+  }
+  function backOnBackground() {
+    if (clusterExpanded && selected) expandCluster();
+    else reset();
   }
   const pointers = new Map();
   let tap;
@@ -218,10 +227,10 @@
     const key=tap.target.closest('[data-region]')?.dataset.region;
     tap=null;
     if (key) select(nations.find(n=>n.id===key)||regions.get(key));
-    else reset();
+    else backOnBackground();
   });
   byId('world2dWrap').addEventListener('click',e=>{
-    if (e.target === e.currentTarget) reset();
+    if (e.target === e.currentTarget) backOnBackground();
   });
   svg.addEventListener('lostpointercapture',e=>{pointers.delete(e.pointerId);tap=null;});
   svg.addEventListener('wheel',e=>{
