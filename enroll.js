@@ -49,7 +49,7 @@
   const subjectFor=key=>key==='major'?f.subject:f.minorSubject;
   function validateSubjects(){
     const duplicate=f.minor.value && f.subject.value && f.subject.value===f.minorSubject.value;
-    f.minorSubject.setCustomValidity(duplicate?'主修和辅修可以在同一学院，但专业不能相同。':'');
+    f.minorSubject.setCustomValidity(duplicate?'请勿填写相同专业。':'');
   }
   function subjects(key,choice='') {
     const school=schools.find(t=>t.college===f[key].value);
@@ -219,6 +219,9 @@
   }
   form.querySelectorAll('[name=mode]').forEach(input=>input.onchange=switchMode);
   $('search').oninput=renderTeams;$('only').onchange=renderTeams;
+  $('contacted').oninvalid=e=>{
+    if(!e.target.checked)e.target.setCustomValidity('请确认已与所选小队队长进行沟通。');
+  };
   $('contacted').onchange=()=>{if(!selected){$('contacted').checked=false;$('selection').textContent='请先选择小队，再确认已联系队长。';}};
   f.rank.onchange=()=>$('rankTip').hidden=f.rank.value!=='NE';
   form.oninput=e=>{
