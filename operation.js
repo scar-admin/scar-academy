@@ -55,16 +55,17 @@ function show(m,title,status){
     for(const [state,title,body,summary] of m.steps){const li=node('li','',state==='已完成'?'done':state==='进行中'?'active':'');li.append(node('em',state),node('strong',title));if(summary){const d=node('details');d.append(node('summary',summary),node('div',body));li.append(d)}else li.append(node('div',body));log.append(li)}
   }
   if(m.now||m.next)story.append(node('hr'));block('当前局势',m.now);block('行动建议',m.next,'order');
-  const area=$('battle');area.replaceChildren();const groups=teamList(m).filter(t=>t.combat||t.name||t.orders||t.members);area.hidden=!groups.length;
+  const area=$('battle');area.replaceChildren();const groups=teamList(m).filter(t=>t.combat||t.name||t.orders||t.members||t.hurt.length);area.hidden=!groups.length;
   if(!groups.length)return;
   const heading=node('h2',groups.length>1?'分队态势 ':'行动态势 ');heading.append(node('small','02 / CONTACT'));area.append(heading);
   for(const t of groups){
     const section=node('section','','team');area.append(section);const bar=node('div','','heading');section.append(bar);
     bar.append(node('h3',t.name||(t.combat?'交战态势':'现场动态')));
     if(t.members){const members=node('div','','side');for(const a of splitNames(t.members))members.append(unit(a));section.append(members)}
-    if(t.orders)section.append(node('p',t.orders));if(!t.combat)continue;
-    bar.append(node('b',new Set(t.pairs.map(a=>a[1])).size+' 名敌方目标'));
+    if(t.orders)section.append(node('p',t.orders));
+    if(t.combat)bar.append(node('b',new Set(t.pairs.map(a=>a[1])).size+' 名敌方目标'));
     const wounds=node('div','','side');for(const [name,state] of t.hurt.filter(a=>abnormal(a[1]))){if(!wounds.childElementCount)wounds.append(node('small','我方异常'));const p=unit(name);p.append(badge(state));wounds.append(p)}section.append(wounds);
+    if(!t.combat)continue;
     for(const [names,target,state,threat] of t.pairs){
       const row=node('div','','duel'),a=node('div','','side'),b=node('div',target,'enemy');
       for(const name of splitNames(names))a.append(unit(name));if(abnormal(state))b.append(badge(state));
@@ -178,7 +179,7 @@ $('authCancel').onclick=$('authClose').onclick=$('close').onclick=()=>{
   $('desk').close();reset();$('maintain').focus({preventScroll:true});
   if(location.hash==='#desk')history.replaceState(null,'',location.pathname+location.search);
 };
-$('panel').oninput=e=>{if(!['startAt','files','file','sent','author','bodyText'].includes(e.target.id))dirty=true;if(e.target.id==='combat')toggleCombat()};$('hosts').onchange=()=>{chosenNote='';overview()};
+$('panel').oninput=e=>{if(!['useFormation','startAt','files','file','sent','author','bodyText'].includes(e.target.id))dirty=true;if(e.target.id==='combat')toggleCombat()};$('hosts').onchange=()=>{chosenNote='';overview()};
 $('sync').onclick=()=>task(()=>pull());$('listen').onclick=()=>task(async()=>{
   const pause=run.state==='recording';if(!confirm(pause?'暂停后的记录需要补录，确认？':'已取得主线群授权并确认开始接收新消息？'))return '已取消';
   await rpc(pause?'pause':'resume');return pull();

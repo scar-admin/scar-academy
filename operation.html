@@ -46,10 +46,11 @@
 <details class="disclosure" id="diff"><summary id="diffLabel">撤回与排除</summary><div id="diffRows"></div></details>
 </section>
 <section id="analysisPane" class="deskPane" hidden>
-<h3>分析进度</h3><p id="marker"></p><section id="aiBox"><h3>本机 AI 整理 · Ollama</h3>
-<p>仅在这台电脑处理主持记录。续写保留旧经过、合并相同节点的状态进展；重整适合修正旧草稿。分队与伤势由你核对，不会被替换。</p>
-<nav><button class="primary" id="aiNew">续写新增</button><button id="aiAll">重整本期</button><button id="jump">查看简报</button></nav>
-<button id="aiStop" hidden>停止生成</button><div id="aiPreview" hidden><div id="aiText"></div><nav><button class="primary" id="aiApply">采纳并保存私有草稿</button><button id="aiDrop">舍弃</button></nav></div></section>
+<h3>分析进度</h3><p id="marker"></p><section id="aiBox"><h3>行动简报 · DeepSeek V4 Pro</h3>
+<p>只读取本期已入库的主持记录。续写参考已保存的简报与分队战况，重整从头梳理。可单独选择是否采纳分队。按次请求、按用量计费，不自动发布。</p>
+<nav><button class="primary" id="cloudNew">云端续写新增</button><button id="cloudAll">云端重整本期</button><button id="jump">查看简报</button></nav>
+
+<button id="aiStop" hidden>停止等待</button><div id="aiPreview" hidden><div id="aiText"></div><nav><button class="primary" id="aiApply">采纳并保存私有草稿</button><button id="aiDrop">舍弃</button></nav></div></section>
 <button id="analyze">不用 AI · 摘选新增</button>
 <p>本地摘选会直接保存草稿并推进进度，不调用 AI。发布前请核对。</p>
 <section id="proposal"><h3>本轮更新建议</h3><div id="changes"></div></section>
@@ -64,10 +65,10 @@
 
 <details class="disclosure"><summary>版本管理 · 恢复或撤下</summary><nav><button id="restore">载入已发布版本</button><button id="hide">撤下公开报告</button></nav></details>
 </section>
-<section id="teamsPane" class="deskPane" hidden><h3>独立场景与分队</h3><p>选择要编辑的队伍。各队的成员、伤势与对手单独保存。</p><nav id="tabs"></nav><nav><button id="addTeam">＋ 新分队</button><button id="removeTeam">移除此队</button></nav><label>场景 / 队名<input id="teamName" placeholder="单一战场可留空"></label><label>本队成员 · 用顿号分隔<input id="members"></label><label>本队局势与指令<textarea id="orders"></textarea></label><label><input id="combat" type="checkbox"> 战斗轮</label><div id="combatOptions"><button id="suggest">提取最近状态</button><div id="intelHints"></div><label>我方异常 · 每行：角色｜状态<textarea id="hurt"></textarea></label><label>交手关系 · 每行：我方（顿号分隔）｜敌方｜伤势｜当前威胁或应对<textarea rows="7" id="pairs"></textarea></label></div></section>
+<section id="teamsPane" class="deskPane" hidden><h3>独立场景与分队</h3><p>选择要编辑的队伍。各队的成员、伤势与对手单独保存。</p><nav id="tabs"></nav><nav><button id="addTeam">＋ 新分队</button><button id="removeTeam">移除此队</button></nav><label>场景 / 队名<input id="teamName" placeholder="单一战场可留空"></label><label>本队成员 · 用顿号分隔<input id="members"></label><label>本队局势与指令<textarea id="orders"></textarea></label><label><input id="combat" type="checkbox"> 战斗轮</label><label>我方异常 · 每行：角色｜状态<textarea id="hurt"></textarea></label><div id="combatOptions"><button id="suggest">提取最近状态</button><div id="intelHints"></div><label>交手关系 · 每行：我方（顿号分隔）｜敌方｜伤势｜当前威胁或应对<textarea rows="7" id="pairs"></textarea></label></div></section>
 </div>
 <div class="deskActions"><button id="clearDraft">清空草稿</button><div><button id="store">保存草稿</button><button id="preview">预览</button><button class="primary" id="publish">核准发布</button></div></div>
 </div></dialog>
-<script src="academy-config.js"></script><script src="avatar.js"></script><script src="operation-art.js"></script><script src="operation.js?v=ai2"></script><script src="operation-flow.js"></script><script src="operation-ai.js?v=ai3"></script></body></html>
+<script src="academy-config.js"></script><script src="avatar.js"></script><script src="operation-art.js"></script><script src="operation.js?v=teams1"></script><script src="operation-flow.js"></script><script src="operation-ai.js?v=teams1"></script><script src="operation-cloud.js?v=teams1"></script></body></html>
 
 

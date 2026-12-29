@@ -1,0 +1,137 @@
+'use strict';
+// The edge function accepts no chat, instructions, URLs, credentials or model names in the payload.
+async function generateCloud(full){
+  checkPeriod();
+  if(pending.length)throw Error('请先处理待补录批次。');
+  if(dirty)throw Error('先保存草稿和主持署名，让云端以最新编辑为准。');
+  await pull();
+  const notes=candidates().filter(m=>(full||!processed.has(m.seq))&&m.body.replace(/@[【［\[]([^】］\]\s]{1,32})[】］\]][^\s@]*/g,' $1 ').replace(/https?:\/\/\S+|@\S+|[\w.+-]+@[\w.-]+|\d{6,}/gi,' ').trim());
+  if(!notes.length)return full?'未找到本期主持正文，请核对署名。':'暂无新增主持正文，未调用付费服务。';
+  if(!full&&lastHost&&notes.some(m=>Date.parse(m.time)<Date.parse(lastHost)))throw Error('有早期补录，请用云端重整本期。');
+  const snapshot=aiSnapshot(),doc=readModel(),before=structuredClone(doc),fresh=leftToRead();
+  const latestNote=notes.at(-1),size=notes.reduce((sum,m)=>sum+m.body.length,0);
+  if(!confirm(`确认群内授权包括 DeepSeek，允许向 DeepSeek API 发送 ${notes.length} 条主持正文（约 ${size} 字）${full?'':'及已存简报摘要、分队代号、伤势和交手记录'}？\n截至 ${displayTime(latestNote.time)}。正文可能含私人信息。按实际用量额外付费，即使舍弃也可能计费。\n${full?'采纳会替换本期简报文字及经过。':'采纳会更新局势和发生变化的节点。'}不会自动发布。`))return '已取消，未调用模型。';
+  clearAI();aiController=new AbortController();
+  $('aiStop').hidden=false;$('aiStop').disabled=false;$('close').disabled=false;
+  $('notice').textContent='DeepSeek 正在整理本期主持记录，请勿重复请求…';
+  let result;
+  try{
+    const {url,key}=window.SCAR_DB;
+    const res=await fetch(url+'/functions/v1/scar-action-cloud',{method:'POST',redirect:'error',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({run:run.id,version:run.version,mode:full?'full':'new',count:notes.length}),signal:AbortSignal.any([aiController.signal,AbortSignal.timeout(130000)])});
+    result=await res.json().catch(()=>null);
+    if(!res.ok)throw Error(result?.error||'请检查云函数是否部署、登录是否过期。');
+  }catch(e){
+    if(aiController.signal.aborted)return '已停止等待，未保存。已发出的请求可能计费。';
+    if(e instanceof TypeError||e.name==='TimeoutError')throw Error('云函数未连接或超时。请检查部署及用量，勿连续重试。');
+    throw e;
+  }finally{$('aiStop').hidden=true;aiController=null}
+  if(snapshot!==aiSnapshot())throw Error('编辑内容已变化，未覆盖。');
+  const ids=new Set(result?.ids);
+  if(ids.size!==notes.length||notes.some(m=>!ids.has(m.seq)))throw Error('本期记录已变化，请重新核对。');
+  const output=parseAI(JSON.stringify(result.draft));
+  if(full&&(!output.steps.length||!output.title||!output.origin))throw Error('重整结果缺少经过、标题或起因，未覆盖原稿。');
+  for(const k of Object.keys(aiLabels)){
+    if(!full&&['title','origin'].includes(k)&&doc[k]&&!['新行动','待确认'].includes(doc[k]))continue;
+    doc[k]=output[k]||'待确认';
+  }
+  if(full)doc.steps=[];
+  let duplicates=0;
+  for(const step of output.steps){
+    const matches=doc.steps.filter(s=>aiKey(s[1])===aiKey(step[1]));
+    if(!full&&matches.length===1&&!sameNode(matches[0],step)){
+      const old=matches[0];
+      if(old[0]==='已完成'&&step[0]!=='已完成')throw Error('模型试图重开已完成的节点，请核对后重整。');
+      old[0]=step[0];old[2]=[old[2],step[2]].filter(Boolean).join('\n');old[3]='';
+    }else duplicates+=mergeNodes(doc.steps,[step]);
+  }
+  doc.settled=displayTime(latestNote.time).slice(5,10).replace('-','.');
+  const tags=showChanges(doc,before,full,notes,duplicates);
+  const proof=node('details');proof.append(node('summary','核对当前局势依据 · 主持原文'));
+  for(const idx of result.sources||[]){const note=notes.find(m=>m.seq===result.ids[idx-1]);if(note)proof.append(node('p',displayTime(note.time)+'\n'+note.body))}
+  if(proof.children.length>1)$('aiText').prepend(proof);
+  if(result.usage)$('aiText').prepend(node('p',`本次 API 用量 · 输入 ${result.usage.input??'—'} / 输出 ${result.usage.output??'—'} tokens`));
+  const plan=previewFormation(result,doc,notes);
+  aiDraft={plan,tags,doc,snapshot,fresh,host:latestNote.time,sent:rows.at(-1).time,full};
+  $('aiPreview').hidden=false;
+  return '云端预览已生成。采纳仅保存私有草稿，请核对分队和伤势。';
+}
+$('cloudNew').onclick=()=>task(()=>generateCloud(false));
+$('cloudAll').onclick=()=>task(()=>generateCloud(true));
+
+// A missing member is not a confirmed departure. Carry injuries by character, not by team.
+function planFormation(doc,proposal){
+  const next=structuredClone(proposal.teams),warnings=[],history=[];
+  const fatalities=new Set();
+  const owners=new Map(),unknown=new Set(proposal.unknown.map(s=>s.trim()));
+  const recovered=new Set(proposal.recovered.map(s=>s.trim())),dead=new Set(proposal.defeated.map(s=>s.trim()));
+  const defeatedState=s=>/^(?:已)?(?:死亡|阵亡|击败|被击败|消灭)$/.test(s.trim());
+  const oldHurt=new Map(),oldTargets=new Set();
+  for(const t of doc.teams){
+    for(const [n,state] of t.hurt)if(abnormal(state))oldHurt.set(n,state);
+    for(const [,enemy] of t.pairs)oldTargets.add(enemy);
+  }
+  for(const t of next){
+    t.name=t.name.trim();t.orders=t.orders.trim();
+    for(const n of new Set(splitNames(t.members))){
+      if(owners.has(n))unknown.add(n);else owners.set(n,t);
+    }
+    for(const [,enemy,state] of t.pairs)if(defeatedState(state)){dead.add(enemy.trim());if(/死亡|阵亡/.test(state))fatalities.add(enemy.trim())}
+  }
+  for(const t of doc.teams){
+    for(const n of [...splitNames(t.members),...t.hurt.map(r=>r[0]),...t.pairs.flatMap(r=>splitNames(r[0]))]){
+      if(!owners.has(n)&&n!=='待确认')unknown.add(n);
+    }
+  }
+  for(const t of next){
+    const local=n=>owners.get(n)===t&&!unknown.has(n);
+    const roster=[...owners.keys()].filter(local);t.members=roster.join('、');
+    const states=new Map();
+    for(const [who,state] of t.hurt){
+      const name=who.trim();
+      if(!local(name)){if(!owners.has(name)||unknown.has(name)){unknown.add(name);oldHurt.set(name,state.trim())}warnings.push(name+' 的异常归属待核对：'+state);continue}
+      if(abnormal(state.trim()))states.set(name,state.trim());
+    }
+    for(const n of roster){
+      if(recovered.has(n)){states.delete(n);continue}
+      if(oldHurt.has(n)&&!states.has(n))states.set(n,oldHurt.get(n));
+    }
+    t.hurt=[...states];
+    const pairs=new Map(),hadPairs=t.pairs.length>0;
+    for(const [actors,target,state,detail] of t.pairs){
+      const enemy=target.trim();if(dead.has(enemy))continue;
+      const names=splitNames(actors).filter(local);
+      if(names.length!==splitNames(actors).length)warnings.push(t.name+' 对 '+enemy+' 的交手人待确认');
+      const row=pairs.get(enemy)||['',enemy,'',''];
+      row[0]=[...new Set([...splitNames(row[0]),...names])].join('、');
+      row[2]=state.trim()||row[2];row[3]=detail.trim()||row[3];pairs.set(enemy,row);
+    }
+    t.pairs=[...pairs.values()];for(const row of t.pairs)row[0]||='待确认';
+    t.combat=t.pairs.length>0||(t.combat&&!hadPairs);
+  }
+  if(unknown.size){
+    warnings.push('下列成员归属不明，已单列，请在发布前核对。');
+    let label='归属待确认';while(next.some(t=>t.name===label))label+=' ·';
+    next.push({...team(),name:label,members:[...unknown].join('、'),hurt:[...oldHurt].filter(([n])=>unknown.has(n)&&!recovered.has(n))});
+  }
+  for(const n of recovered)if(oldHurt.has(n))warnings.push(n+'：拟解除 '+oldHurt.get(n)+'，请核实恢复依据。');
+  for(const enemy of oldTargets)if(!dead.has(enemy)&&!next.some(t=>t.pairs.some(a=>a[1]===enemy)))warnings.push(enemy+' 不再列为当前对手，未判定死亡。');
+  const ended=[...dead].filter(n=>!doc.steps.some(s=>s[0]==='已完成'&&s[2].includes(n)&&/死亡|阵亡|击败|消灭/.test(s[2])));
+  if(ended.length)history.push(['已完成','交战结算',ended.map(n=>n+(fatalities.has(n)?'已死亡':'已被击败')).join('；')+'。','']);
+  return {teams:next,history,warnings};
+}
+function previewFormation(result,doc,notes){
+  const root=$('aiText'),data=result.formation;
+  if(!data?.teams?.length){
+    root.prepend(node('p',result.formationWarning?'分队格式异常，本次只更新文字，保留原分队。':'未识别到明确分队变动，保留原分队。'));return null;
+  }
+  const plan=planFormation(doc,data),box=node('section','','aiChange');
+  const label=node('label'),use=node('input');use.type='checkbox';use.id='useFormation';use.checked=true;
+  label.append(use,document.createTextNode(' 同时采纳分队方案 · '+plan.teams.length+' 组'));box.append(label);
+  const describe=t=>[t.name||'未命名',t.combat?'战斗中':'非战斗',t.members||'成员待确认',t.orders,...t.hurt.map(r=>'异常：'+r.join(' · ')),...t.pairs.map(([a,b,c,d])=>a+' → '+b+' '+c+' '+d)].filter(Boolean).join('\n');
+  for(const t of plan.teams)box.append(node('p',describe(t)));
+  for(const line of [...plan.warnings,...plan.history.map(h=>'追加经过：'+h[2])])box.append(node('strong',line+'\n'));
+  const prev=node('details');prev.append(node('summary','对比原分队'),node('p',doc.teams.map(describe).join('\n\n')));box.append(prev);
+  const proof=node('details');proof.append(node('summary','核对分队依据 · 主持原文'));
+  for(const i of data.sources){const m=notes.find(n=>n.seq===result.ids[i-1]);if(m)proof.append(node('p',displayTime(m.time)+'\n'+m.body))}
+  box.append(proof);root.prepend(box);return plan;
+}
