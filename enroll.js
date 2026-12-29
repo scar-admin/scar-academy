@@ -13,7 +13,7 @@
   $('download').addEventListener('click',clampAge);
   // 表内说明按腾讯文档原文保留，仅供填写时查看，不写入送审文档。
   const rules={
-    小队:['（通常来说每个学员都要加入一个小队，你可以自己新建一个小队，或加入已有的小队，当然因为一些情况而暂时没有加入小队的情况也是存在的，填“暂无”即可）'],
+    小队:['通常来说每个学员都要加入一个小队，小队上限6人，你可以自己新建一个小队，或加入已有的小队，当然因为一些情况而暂时没有加入小队的情况也是存在的，填“暂无”即可。'],
     愈痕者认证:['愈痕者认证级别从低到高依次为RS、BE、RE、NE、SE、SS，不开放后两个等级，NE级严审，要求毫无问题地一次过审。'],
     背景:[
       '能清楚地描述出你此前的人生经历即可，需要写清楚你如何成为眷顾者和如何加入斯卡尔学院。',
@@ -145,6 +145,15 @@
   }
   let directory=[],archiveTeams=[],incomplete=false;
   const isFull=team=>team.count>=6;
+  const activityLevels=['极低','较低','中等','较高','极高'];
+  function activityInfo(meta){
+    const value=(meta.activity||'').trim();
+    const level=activityLevels.indexOf(value);
+    // 旧版允许填写任意文字，保留原文作为简介，不擅自评定等级。
+    const note=level<0 && value!=='未更新'?value:'';
+    const description=[...new Set([meta.description,note].filter(Boolean))].join('\n');
+    return {level,activity:activityLevels[level]||'未更新',description};
+  }
   function refreshDirectory(){
     directory=archiveTeams.map(t=>({...t}));
     for(const [name,m] of Object.entries(board.teams)){
@@ -160,7 +169,7 @@
     const post=board.posts.find(p=>p.kind===kinds[0] && p.team===t.name);
     const meta=Object.hasOwn(board.teams,t.name)?board.teams[t.name]:{};
     const status=meta.status || (post?'招募中':'未挂特招');
-    return {post,status,description:meta.description,contact:meta.contact||post?.contact,activity:meta.activity||'未更新',captain:meta.captain||t.captain||'待确认'};
+    return {post,status,...activityInfo(meta),contact:meta.contact||post?.contact,captain:meta.captain||t.captain||'待确认'};
   }
   const contactText=s=>s?`学工号尾号 ${s}`:'请向招生办咨询';
   function choose(name) {
@@ -174,9 +183,9 @@
   function renderTeams() {
     const query=norm($('search').value);
     const list=teams.map(t=>({...t,...teamInfo(t)})).filter(t=>(!$('only').checked||t.status==='招募中') && norm([t.name,t.captain,t.description,t.post?.text,t.contact].join(' ')).includes(query))
-      .sort((a,b)=>Number(b.status==='招募中')-Number(a.status==='招募中'));
+      .sort((a,b)=>b.level-a.level || Number(b.status==='招募中')-Number(a.status==='招募中'));
     $('squads').innerHTML=list.map((t,i)=>`<article class="${selected===t.name?'selected':''}"><span class="tag ${t.status==='招募中'?'hot':''}">${esc(t.status)}</span><h3>${esc(t.name)}</h3>
-      <p>队长 · ${esc(t.captain)}${t.count==null?'':`　已入档 ${t.count} 人`}<br>近期活跃 · ${esc(t.activity)}<br>联系 · ${esc(contactText(t.contact))}</p>
+      <p>队长 · ${esc(t.captain)}${t.count==null?'':`　已入档 ${t.count} 人`}<br>近期活跃 · <strong class="activity" data-level="${t.activity}">${t.activity}</strong><br>联系 · ${esc(contactText(t.contact))}</p>
       ${t.description?`<p>${esc(t.description)}</p>`:''}<button type="button" data-team="${i}" ${t.status==='暂停招募'?'disabled':''}>${selected===t.name?'✓ 已选意向':'选为意向小队'}</button></article>`).join('')||'<p>没有匹配的小队，请调整筛选条件。</p>';
     $('squads').querySelectorAll('button').forEach(b=>b.onclick=()=>choose(list[b.dataset.team].name));
   }
@@ -305,13 +314,14 @@
     }
   }
   function teamRow(t,m={}){
+    const info=activityInfo(m);
     const row=document.createElement('div');row.className='edit-row';row.dataset.original=t.name;
     row.innerHTML=`<label>${t.manual?'补录小队':'档案小队'}<input class="team-name" required ${t.manual?'':'readonly'} value="${esc(t.name)}"></label>
       <div class="grid"><label>招募状态<select><option value="">跟随特招墙</option>${options(['招募中','暂停招募','可咨询'],m.status)}</select></label>
-      <label>近期活跃度<input placeholder="例如：本月每周末有戏" value="${esc(m.activity)}"></label>
+      <label>近期活跃度<select><option value="">未更新</option>${options(activityLevels,info.activity)}</select></label>
       <label>队长<input placeholder="${esc(t.captain||'可填写未入档的队长')}" value="${esc(m.captain)}"></label>
       <label>联系尾号<input maxlength="4" pattern="[0-9]{4}" placeholder="默认取招募帖" value="${esc(m.contact)}"></label></div>
-      <label>队伍简介<textarea placeholder="队伍风格、年级、加入要求等">${esc(m.description)}</textarea></label>
+      <label>队伍简介<textarea placeholder="队伍风格、年级、加入要求等">${esc(info.description)}</textarea></label>
       <label><input type="checkbox" ${m.hidden?'checked':''}>不在入学小队名录展示</label>
       ${t.manual?'<button type="button">移除补录小队</button>':''}`;
     const input=row.querySelector('.team-name');let previous=t.name;
@@ -348,9 +358,9 @@
     $('login').hidden=!revision;$('editor').hidden=true;$('admin').showModal();
   };
   $('admin').onclose=()=>{logout();$('login').reset();$('editor').hidden=true;};
-  $('closeAdmin').onclick=()=>$('admin').close();
+  $('cancelLogin').onclick=$('closeAdmin').onclick=()=>$('admin').close();
   $('login').onsubmit=async e=>{
-    e.preventDefault();const btn=$('login').querySelector('button');btn.disabled=true;
+    e.preventDefault();const btn=$('login').querySelector('button[type=submit]');btn.disabled=true;
     const body=JSON.stringify(Object.fromEntries(new FormData($('login'))));$('login').elements.password.value='';
     $('message').textContent='正在验证…';
     try {
