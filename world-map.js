@@ -39,6 +39,7 @@
   const camera = {x:0,y:0,zoom:1};
   let scale, width, height, map, frame;
   const regions = new Map();
+  const {partitions,exposure}=window.SCAR_WORLD_GEO;
   const pins = new Map();
   const europe = document.createElement('button');
   europe.className = 'intel intel-cluster';
@@ -79,6 +80,8 @@
         return `${x.toFixed(3)} ${y}`;
       }).join('L') + 'Z';
     }
+    const cuts=[];
+    const trace=points=>'M'+points.map(([lon,lat])=>`${lon-center} ${10-lat}`).join('L');
     const countries = objects.countries.geometries.map((g,i) => {
       const nation = nations.find(n => n.territories.includes(g.id));
       const key = nation?.id || `region-${i}`;
@@ -89,10 +92,23 @@
       const latitude = v => `${Math.abs(v).toFixed(1)}°${v>=0?'N':'S'}`;
       if (!nation) regions.set(key,{id:key,name,catLabel:'地理区域',dir:'归属未标注',en:g.properties.name.toUpperCase(),tags:['纬度范围 '+latitude(Math.min(...latitudes))+' — '+latitude(Math.max(...latitudes))],
         summary:'现有地图尚未标注该区域的势力归属。名称沿用现实地理底图，不代表故事中的独立国家或政治立场。'});
+      const part=partitions.find(p=>p.iso===g.id);
+      if(part){
+        const owner=nations.find(n=>n.id===part.owner);
+        const mask=trace([...part.frontier,...part.close])+'Z';
+        const coast=`coast-${g.id}`;
+        cuts.push(`<clipPath id="${coast}"><path d="${d}" clip-rule="evenodd"/></clipPath>`);
+        regions.set(key,{id:key,name:part.remainder,catLabel:'历史分区',dir:'归属未标注',en:g.properties.name.toUpperCase(),summary:part.note,tags:['旧界示意']});
+        // 互补裁切使点击、悬停和选中高亮都只作用于对应的半区。
+        return `<g clip-path="url(#${coast})" data-split="${g.id}">
+          <path data-region="${key}" data-iso="${g.id}" style="--land:#395876" d="M-360 -90H360V110H-360Z${mask}" fill-rule="evenodd"><title>${part.remainder} · 归属未标注</title></path>
+          <path data-region="${owner.id}" data-iso="${g.id}" style="--land:${owner.color}" d="${mask}"><title>${part.name} · ${owner.name}（示意）</title></path>
+          <path d="${trace(part.frontier)}" fill="none" stroke="#ffdf9b" stroke-dasharray="4 3" vector-effect="non-scaling-stroke" pointer-events="none"/></g>`;
+      }
       return `<path data-region="${key}" data-iso="${g.id||''}" style="--land:${nation?.color||'#395876'}" d="${d}" fill-rule="evenodd"><title>${name}</title></path>`;
     }).join('');
     svg.innerHTML = `<defs><pattern id="grid" patternUnits="userSpaceOnUse" x="0" y="10" width="15" height="15"><path d="M0 15V0H15" fill="none" stroke="#32617b" stroke-opacity=".44" stroke-width=".18"/></pattern>
-      <clipPath id="limits"><rect x="-180" y="-80" width="360" height="180"/></clipPath></defs>
+      ${cuts.join('')}<clipPath id="limits"><rect x="-180" y="-80" width="360" height="180"/></clipPath></defs>
       <g id="atlas"><rect x="-180" y="-80" width="360" height="180" fill="url(#grid)"/>
       <g fill="#688fa9" opacity=".55" font-size="3.7" letter-spacing="1.1" text-anchor="middle" pointer-events="none">
         <text x="39" y="8">太 平 洋</text><text x="-72" y="36">印 度 洋</text><text x="-174" y="25" transform="rotate(-60 -174 25)">大 西 洋</text>
@@ -101,6 +117,11 @@
       <g clip-path="url(#limits)"><g>${countries}</g><g transform="translate(360 0)">${countries}</g></g></g>
       <g id="leaders" pointer-events="none"></g>`;
     map = byId('atlas');
+    for(const zone of exposure){
+      const n=NODES.find(item=>item.id===zone.node);
+      const ry=zone.radiusKm/111.2,rx=ry/Math.cos(n.lat*Math.PI/180);
+      map.insertAdjacentHTML('beforeend',`<ellipse data-exposure="${n.id}" cx="${project(n.lon)}" cy="${10-n.lat}" rx="${rx}" ry="${ry}" fill="#c084fc" fill-opacity=".32" stroke="#ebc6ff" stroke-dasharray="3 2" vector-effect="non-scaling-stroke" pointer-events="none"/>`);
+    }
     for (const n of records) {
       const el = document.createElement('button');
       el.className = `intel intel-${n.cat}`;
@@ -135,6 +156,7 @@
     const cx = width/2, cy = height/2;
     camera.x = clamp(camera.x,-180,180); camera.y = clamp(camera.y,-80,90);
     map.setAttribute('transform',`translate(${cx-camera.x*scale} ${cy-camera.y*scale}) scale(${scale})`);
+    map.querySelectorAll('[data-exposure]').forEach(el=>el.style.display=labels && ['all','scar'].includes(filter)?'':'none');
     const dense = NODES.filter(n=>matches(n) && n.lon>-4 && n.lon<10 && n.lat>46 && n.lat<54);
     if (!selected && camera.zoom<2.6) clusterExpanded = false;
     const cluster = labels && camera.zoom<2.6 && dense.length>1 && !dense.includes(selected);
@@ -279,6 +301,11 @@
     html += `<div class="drawer-section"><div class="drawer-label">战略概况</div><p class="drawer-text">${node.summary}</p>`;
     if (node.doc) html += `<button type="button" class="intel-open" aria-haspopup="dialog" aria-controls="intelReader">查看详情 <span aria-hidden="true">›</span></button>`;
     html += '</div>';
+    const zone=exposure.find(z=>z.node===node.id);
+    if(zone)html+=`<div class="drawer-note">${zone.label}。紫色范围按记载面积折算，不代表实时边界。</div>`;
+    for(const part of partitions.filter(p=>p.owner===node.id)){
+      html+=`<button class="drawer-action-btn" data-partition="${part.iso}">定位旧界 · ${part.name} ↗</button>`;
+    }
 
     if (fac && fac.org) {
       html += `<div class="drawer-section"><div class="drawer-label">官方对策机构</div><p class="drawer-text">${fac.org}</p></div>`;
@@ -357,6 +384,11 @@
   for (const id of ['landmarkList','worldLegendBar','drawerBody']) {
     byId(id).addEventListener('click',e=>{
       if (!isWorld()) return;
+      const part=partitions.find(p=>p.iso===e.target.closest('[data-partition]')?.dataset.partition);
+      if(part){
+        close();collapse(true);clusterExpanded=false;
+        camera.x=project(part.focus[0]);camera.y=10-part.focus[1];camera.zoom=14;draw();return;
+      }
       const btn=e.target.closest('[data-record],[data-related]');
       if (btn) select(records.find(n=>n.id===(btn.dataset.record||btn.dataset.related)),true);
     });
