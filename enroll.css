@@ -113,7 +113,9 @@ dialog button { margin:12px 0; }
 #mapChoices { display:flex; overflow-x:auto; flex:none; padding:0 12px 10px; gap:7px; }
 #mapChoices button { flex:none; margin:0; font-size:12px; padding:8px; }
 #mapFrame { width:100%; flex:1; min-height:0; border:none; }
-#board>.tools:first-child { position:sticky; top:-1px; background:#101e32; z-index:1; padding:0 10px; }
+#board[open] { display:flex; flex-direction:column; padding:0; overflow:hidden; --board-pad:clamp(12px,3vw,32px); }
+#board>.tools:first-child { flex:none; background:#101e32; border-bottom:1px solid #23556b; padding:0 var(--board-pad); }
+#board .board-body { min-height:0; overflow:auto; overscroll-behavior:contain; padding:0 var(--board-pad) 16px; scrollbar-color:#26546c #081322; }
 #teamName { flex:1; margin:0; }
 @media(max-width:680px){.home-hud {padding:10px 8px}.hud-actions,.brand-link{gap:4px}.hud-btn{font-size:11px;padding:8px 9px}.brand-title{font-size:14px;letter-spacing:0}.brand-emblem{width:25px}.brand-sub{font-size:8px}.intro p{margin:0}nav{margin-top:14px}#atlasPicker{width:100vw;height:100dvh}#atlasPicker .tools{font-size:12px}#atlasPicker .tools button{font-size:12px;padding:6px}#board>.tools:first-child h2{font-size:16px}#board>.tools:first-child button{font-size:12px;padding:7px}}
 .field-head { display:flex; gap:8px; align-items:center; margin-top:18px; font-size:14px; }

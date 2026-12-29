@@ -156,9 +156,10 @@
       const w = n.cat==='nation' ? n.name.length*(width<720?12:15)+10 : 28;
       const h = 28;
       // 西欧在总览时只有数十像素宽，国名外置，给版图留出点选空间。
-      const outside = n.id === 'transatlantic' && camera.zoom < 2.6 && y > 106;
-      const shiftX = outside ? -43 : n.cat === 'cluster' ? 22 : 0;
-      const shiftY = outside ? -88 : n.cat === 'cluster' ? -34 : 0;
+      const british = n.id === 'british-empire';
+      const outside = (british || n.id === 'transatlantic') && camera.zoom < 2.6;
+      const shiftX = outside ? (british ? -50 : 50) : n.cat === 'cluster' ? 22 : 0;
+      const shiftY = outside ? (british ? -72 : 76) : n.cat === 'cluster' ? -34 : 0;
       search: for (let r=0;r<=156;r+=13) {
         const steps = Math.max(1,Math.ceil(r/4));
         for (let j=0;j<steps;j++) {
@@ -170,7 +171,7 @@
           el.hidden=false;
           el.style.left=`${u}px`; el.style.top=`${v}px`;
           el.style.width=`${w}px`; if(n.cat === 'nation') el.style.fontSize=width<720?'12px':'15px';
-          if (outside || n.cat === 'cluster' || r>13) leaders+=`<path d="M${x} ${y}L${u} ${v}" stroke="#b6d5eb88"/><circle cx="${x}" cy="${y}" r="2" fill="#b6d5eb"/>`;
+          if (outside || n.cat === 'cluster' || r>0) leaders+=`<path d="M${x} ${y}L${u} ${v}" stroke="#b6d5eb88"/><circle cx="${x}" cy="${y}" r="2" fill="#b6d5eb"/>`;
           break search;
         }
       }
@@ -389,7 +390,7 @@
     if (world) {
       if (!map) buildMap();
       filter=window.enrollPick==='origin'?'nation':'all';
-      tabs.innerHTML=Object.entries(filters).map(([key,title])=>`<button class="filter-tab ${key==='all'?'active':''}" data-wcat="${key}">${title}</button>`).join('');
+      tabs.innerHTML=Object.entries(filters).map(([key,title])=>`<button class="filter-tab ${key===filter?'active':''}" data-wcat="${key}">${title}</button>`).join('');
       sidebarList();draw();
     } else {
       tabs.innerHTML=campusTabs;
