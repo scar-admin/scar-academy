@@ -11,7 +11,24 @@ function refreshCutoff(){
   pick.replaceChildren(...list.map(m=>new Option(displayTime(m.time)+' · '+m.body.trim().slice(0,40),m.seq)));
   if(list.some(m=>m.seq===old))pick.value=old;else delete pick.dataset.manual;
   const {players,skipped}=roundInfo();
-  $('roundHint').textContent=pick.value?'判定后 '+players.length+' 条角色发言，按代号合并，闲聊不计为行动。'+(skipped?'另有 '+skipped+' 条未识别代号，可手动补填。':''):'请先核对主持署名。';
+  const delta=moveDelta(players,pick.value,autoValues.round);
+  $('roundHint').textContent=pick.value?'判定后 '+players.length+' 条角色发言，'+(delta?'续写只分析新增 '+delta.length+' 条，未涉及的行动保持原文。':'按代号合并，闲聊不计为行动。')+(skipped?'另有 '+skipped+' 条未识别代号，可手动补填。':''):'请先核对主持署名。';
+}
+// null 表示无可复用基线（首次、换判定或撤除旧记录），空数组表示没有新增。
+function moveDelta(players,cutoff,saved){
+  if(saved?.cutoff!==cutoff||!Array.isArray(saved.ids)||!saved.ids.length)return null;
+  const current=new Set(players.map(m=>m.seq)),done=new Set(saved.ids);
+  if(saved.ids.some(id=>!current.has(id)))return null;
+  return players.filter(m=>!done.has(m.seq));
+}
+function mergeMoves(previous,patch,delta){
+  const allowed=new Set(delta.map(roundActor)),updates=new Map(patch);
+  if(updates.size!==patch.length||patch.some(([name])=>!allowed.has(name)))throw Error('增量行动包含无关角色，未覆盖原稿。');
+  const merged=previous.map(row=>{
+    if(!updates.has(row[0]))return row;
+    const text=updates.get(row[0]);updates.delete(row[0]);return [row[0],text];
+  });
+  return [...merged,...updates];
 }
 function roundInfo(){
   const hosts=new Set(candidates()),cutoff=[...hosts].find(m=>m.seq===$('cutoff')?.value);
@@ -39,8 +56,9 @@ async function generateCloud(full){
   const {cutoff,players}=roundInfo(),include=$('includeMoves').checked;
   if(!cutoff)return '请核对主持署名和本期记录。';
   const round={latest:candidates().filter(roundBody).at(-1)?.seq,cutoff:cutoff.seq,ids:players.map(m=>m.seq).sort()};
-  const unchanged=JSON.stringify(autoValues.round?.ids)===JSON.stringify(round.ids)&&autoValues.round?.cutoff===round.cutoff;
-  const movesOnly=!notes.length,sendMoves=include&&players.length>0&&(!unchanged||full);
+  const reusable=moveDelta(players,cutoff.seq,autoValues.round);
+  const delta=full?null:reusable,toSend=delta??players;
+  const movesOnly=!notes.length,sendMoves=include&&toSend.length>0;
   const snapshot=aiSnapshot(),doc=readModel(),before=structuredClone(doc),fresh=leftToRead();
   const changedRound=autoValues.round?.cutoff?autoValues.round.cutoff!==round.cutoff:!!lastHost&&Date.parse(cutoff.time)>Date.parse(lastHost);
   if(movesOnly&&!sendMoves){
@@ -52,7 +70,7 @@ async function generateCloud(full){
   }
   if(!full&&lastHost&&notes.some(m=>Date.parse(m.time)<Date.parse(lastHost)))throw Error('有早期补录，请用云端重整本期。');
   const latestNote=notes.at(-1)||cutoff,size=notes.reduce((sum,m)=>sum+m.body.length,0);
-  const scope=[!movesOnly?notes.length+' 条主持正文（约 '+size+' 字）':'',!full&&!movesOnly?'已存简报及分队战况':'',sendMoves?'判定后 '+players.length+' 条玩家发言正文及角色代号（含可能的闲聊）':''].filter(Boolean).join('、');
+  const scope=[!movesOnly?notes.length+' 条主持正文（约 '+size+' 字）':'',!full&&!movesOnly?'已存简报及分队战况':'',sendMoves?(delta?'新增 ':'判定后全部 ')+toSend.length+' 条玩家发言正文及角色代号（含可能的闲聊）'+(delta?'及相关角色已存行动摘要':''):''].filter(Boolean).join('、');
   if(!confirm('请确认群内已授权向 DeepSeek API 发送：'+scope+'。正文可能含私人信息。按用量计费，舍弃也可能计费。\n判定时间 '+displayTime(cutoff.time)+'。'+(movesOnly?'只更新本轮行动。':full?'重整本期文字与经过。':'更新简报。')+'不会自动发布。'))return '已取消，未调用模型。';
   clearAI();aiController=new AbortController();
   $('aiStop').hidden=false;$('aiStop').disabled=false;$('close').disabled=false;
@@ -60,7 +78,7 @@ async function generateCloud(full){
   let result;
   try{
     const {url,key}=window.SCAR_DB;
-    const res=await fetch(url+'/functions/v1/scar-action-cloud',{method:'POST',redirect:'error',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({run:run.id,version:run.version,mode:full?'full':'new',count:notes.length,...(sendMoves?{cutoff:cutoff.seq,players:players.length}:{})}),signal:AbortSignal.any([aiController.signal,AbortSignal.timeout(130000)])});
+    const res=await fetch(url+'/functions/v1/scar-action-cloud',{method:'POST',redirect:'error',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({run:run.id,version:run.version,mode:full?'full':'new',count:notes.length,...(sendMoves?{cutoff:cutoff.seq,players:players.length,...(delta?{delta:delta.length}:{})}:{})}),signal:AbortSignal.any([aiController.signal,AbortSignal.timeout(130000)])});
     result=await res.json().catch(()=>null);
     if(!res.ok)throw Error(result?.error||'请检查云函数是否部署、登录是否过期。');
   }catch(e){
@@ -72,13 +90,13 @@ async function generateCloud(full){
   const ids=new Set(result?.ids);
   if(ids.size!==notes.length||notes.some(m=>!ids.has(m.seq)))throw Error('本期记录已变化，请重新核对。');
   if(sendMoves){
-    if(!Array.isArray(result.moves)||JSON.stringify(result.playerIds?.slice().sort())!==JSON.stringify(round.ids))throw Error('本轮发言变化或云函数版本不符，请刷新核对。');
-    doc.moves=result.moves;
+    if(!Array.isArray(result.moves)||JSON.stringify(result.playerIds?.slice().sort())!==JSON.stringify(toSend.map(m=>m.seq).sort()))throw Error('本轮发言变化或云函数版本不符，请刷新核对。');
+    doc.moves=delta?mergeMoves(before.moves,result.moves,delta):result.moves;
   }else if(changedRound||(full&&!players.length))doc.moves=[];
   if(movesOnly){
     showMoves(doc,before);$('aiPreview').hidden=false;
     if(result.usage)$('aiText').prepend(node('p',`本次 API 用量 · 输入 ${result.usage.input??'—'} / 输出 ${result.usage.output??'—'} tokens`));
-    aiDraft={tags:[],doc,snapshot,fresh:players,host:lastHost,sent:rows.at(-1).time,full:false,round,movesOnly:true};
+    aiDraft={tags:[],doc,snapshot,fresh:toSend,host:lastHost,sent:rows.at(-1).time,full:false,round,movesOnly:true};
     return '仅预览本轮行动，原简报、伤势和战况不变。';
   }
   const output=parseAI(JSON.stringify(result.draft));
@@ -105,7 +123,7 @@ async function generateCloud(full){
   if(result.usage)$('aiText').prepend(node('p',`本次 API 用量 · 输入 ${result.usage.input??'—'} / 输出 ${result.usage.output??'—'} tokens`));
   const plan=previewFormation(result,doc,notes);
   if(sendMoves||before.moves.length)showMoves(doc,before);
-  aiDraft={round:sendMoves||!players.length?round:{...round,ids:unchanged?round.ids:[]},plan,tags,doc,snapshot,fresh,host:latestNote.time,sent:rows.at(-1).time,full};
+  aiDraft={round:sendMoves||!players.length?round:{...round,ids:reusable?autoValues.round.ids:[]},plan,tags,doc,snapshot,fresh,host:latestNote.time,sent:rows.at(-1).time,full};
   $('aiPreview').hidden=false;
   return '云端预览已生成，请在结果末尾采纳或舍弃。';
 }
