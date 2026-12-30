@@ -62,6 +62,20 @@
     600
   );
   const DEFAULT_CAM_POS = new THREE.Vector3(0, 88, 118);
+  const compact=matchMedia('(max-width:960px),(max-height:540px)');
+  function fitCampus(){
+    // 竖屏扩大水平取景范围，不裁掉左右两翼。
+    camera.fov=compact.matches?Math.min(94,Math.max(45,2*Math.atan(.46/camera.aspect)*180/Math.PI)):45;
+    if(compact.matches && !campusPaused && !detailDrawer.classList.contains('hidden')){
+      const w=innerWidth,h=innerHeight,box=detailDrawer.getBoundingClientRect();
+      // 让镜头中心落在详情面板以外的可见区域，点击射线与标签共用投影。
+      const top=document.querySelector('.map-hud').getBoundingClientRect().bottom;
+      camera.setViewOffset(w,h,w<=680?0:(w-box.left)/2,w<=680?(h-box.top-top)/2:0,w,h);
+    }else if(camera.view?.enabled)camera.clearViewOffset();
+    camera.updateProjectionMatrix();
+  }
+  fitCampus();
+  new ResizeObserver(fitCampus).observe(detailDrawer);
   const DEFAULT_TARGET = new THREE.Vector3(0, 0, 2);
   camera.position.copy(DEFAULT_CAM_POS);
 
@@ -767,6 +781,8 @@
     isFocused = true;
     Object.keys(pinEls).forEach(k => pinEls[k].classList.toggle('active', k === id));
     renderSidebarList();
+    if(compact.matches) document.getElementById('toggleSidebarBtn').click();
+    detailDrawer.scrollTop=0;
     openDetailDrawer(lm);
 
     const target = new THREE.Vector3(lm.pos[0], lm.pos[1] + 2, lm.pos[2]);
@@ -783,7 +799,7 @@
   // ==========================================================
   const raycaster = new THREE.Raycaster();
   const pointer = new THREE.Vector2();
-  let downPos = { x: 0, y: 0 };
+  let downPos = null;
 
   function clearSelectionAndReset() {
     detailDrawer.classList.add('hidden');
@@ -795,10 +811,13 @@
   }
 
   renderer.domElement.addEventListener('pointerdown', (e) => {
-    downPos = { x: e.clientX, y: e.clientY };
+    downPos = e.isPrimary ? { x: e.clientX, y: e.clientY, id:e.pointerId } : null;
   });
+  renderer.domElement.addEventListener('pointercancel',()=>{downPos=null});
   renderer.domElement.addEventListener('pointerup', (e) => {
+    if(!downPos || downPos.id!==e.pointerId)return;
     const dist = Math.hypot(e.clientX - downPos.x, e.clientY - downPos.y);
+    downPos=null;
     if (dist > 6) return; // 拖动旋转时不触发点击
     const rect = renderer.domElement.getBoundingClientRect();
     pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -897,7 +916,7 @@
   // 窗口自适应
   window.addEventListener('resize', () => {
     camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
+    fitCampus();
     renderer.setSize(window.innerWidth, window.innerHeight);
   });
 
@@ -911,16 +930,24 @@
     if (!showLabels) return;
     const w = window.innerWidth;
     const h = window.innerHeight;
-    for (const lm of DATA) {
+    const placed=[];
+    const items=compact.matches && activeId ? [...DATA.filter(l=>l.id===activeId),...DATA.filter(l=>l.id!==activeId)] : DATA;
+    for (const lm of items) {
       const pin = pinEls[lm.id];
       projVec.set(lm.pos[0], lm.labelY, lm.pos[2]);
       projVec.project(camera);
-      if (projVec.z > 1) {
+      if (projVec.z > 1 || (compact.matches && activeCat!=='all' && lm.cat!==activeCat && lm.id!==activeId)) {
         pin.style.display = 'none';
         continue;
       }
       const x = (projVec.x * 0.5 + 0.5) * w;
       const y = (-projVec.y * 0.5 + 0.5) * h;
+      if(compact.matches){
+        const half=lm.name.length*5.5+16;
+        const crowded=placed.some(r=>Math.abs(x-r.x)<half+r.half && Math.abs(y-r.y)<40);
+        pin.classList.toggle('dot-only',crowded);
+        if(!crowded && x>0 && x<w && y>0 && y<h)placed.push({x,y,half});
+      }else pin.classList.remove('dot-only');
       pin.style.display = 'flex';
       pin.style.left = `${x}px`;
       pin.style.top = `${y}px`;
@@ -972,7 +999,7 @@
       labelsLayer.classList.toggle('hidden', campusPaused);
       if (!campusPaused) {
         camera.aspect = window.innerWidth / window.innerHeight;
-        camera.updateProjectionMatrix();
+        fitCampus();
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderSidebarList();
       }

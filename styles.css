@@ -2234,3 +2234,96 @@ body.sidebar-open .stage {
   .crop-workspace { grid-template-columns:1fr; }
   #cropResult { width:60px; }
 }
+/* 窄屏：档案目录由顶部小队名打开，列表改为纵向阅读。 */
+@media(max-width:960px),(max-height:540px){
+  body{height:100dvh}
+  .top-hud{background:#07101ff5;gap:8px}
+  .hud-btn{min-height:36px;justify-content:center}
+  .top-actions{gap:6px}
+  .hud-search{height:36px}
+  .hud-search-input,.modal-panel .form-group :is(input,select,textarea){font-size:16px}
+  .hud-search-dropdown{max-height:42dvh}
+  .squad-banner{min-width:0;max-width:30vw}
+  .squad-banner-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .squad-banner-inner:before{content:'☰';color:#66e5ff;margin-right:7px}
+  .sidebar-trigger,.nav-arrow,.stage-footer .scroll-hint,.admin-bar-left,#landscapePrompt{display:none}
+  .sidebar{width:min(84vw,310px);bottom:8px}
+  body.sidebar-open .stage{transform:none;filter:brightness(.55)}
+  .admin-bar{flex:none;margin:4px 6px;padding:4px;overflow:auto;flex-wrap:nowrap}
+  .admin-bar-right{white-space:nowrap;gap:5px}
+  .admin-bar-right button{padding:8px 10px}
+  .stage-footer{flex:none;padding:8px 6px max(8px,env(safe-area-inset-bottom));background:#060d19ed;justify-content:center;border-top:1px solid #164457}
+  .legend-bar{margin:0;gap:5px;flex-wrap:wrap;justify-content:center}
+  .legend-rank{padding:7px 9px;font-size:12px}
+  .legend-arrow{display:none}
+  .modal-backdrop{padding:8px;grid-template-columns:minmax(0,1fr)}
+  .modal-panel{min-width:0;max-height:96dvh;overscroll-behavior:contain}
+  .modal-panel .modal-close{z-index:5;right:8px;top:6px;width:36px;height:36px;background:#101f33;color:#b8eaff}
+  .detail-left>*{flex-shrink:0}
+  .detail-doc-pane,.detail-left,.doc-terminal-status,.editor-fields,.form-group{min-width:0}
+  .doc-terminal-bar{padding:7px 40px 7px 8px}
+  .doc-terminal-status span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .modal-actions,.batch-tabs{flex-wrap:wrap}
+  .roster-viewport{min-height:0}
+  .roster-track:has(.char-slot:hover) .char-slot:not(:hover),.grade-row-scroll:has(.char-slot:hover) .char-slot:not(:hover){opacity:1;filter:none;transform:none}
+}
+@media(max-width:850px){
+  .top-hud .hud-btn span,.admin-total-badge span{display:none}
+  .top-hud .hud-btn{width:36px;padding:0}
+  .top-hud .hud-btn svg{width:18px;height:18px}
+  .brand-home-link{gap:6px}
+}
+@media(max-width:680px),(max-width:960px) and (orientation:portrait){
+  :root{--hud-h:98px}
+  .top-hud{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;grid-template-rows:36px 38px;padding:8px 10px;gap:7px 5px}
+  .brand-block{grid-column:1;grid-row:1}
+  .brand-title{font-size:clamp(13px,3.9vw,16px);letter-spacing:0;white-space:nowrap}
+  .top-actions{display:contents}
+  .top-hud .hud-btn{grid-row:1}
+  .top-hud .hud-btn span,.top-hud .admin-total-badge{display:none}
+  .squad-banner{grid-row:2;grid-column:1;width:calc(100% - 12vw);max-width:none;margin:0}
+  .squad-banner-inner{height:34px;padding:0 10px}
+  .squad-banner-title{font-size:14px;letter-spacing:1px}
+  .hud-search{grid-row:2;grid-column:2/5;justify-self:end;width:calc(100% + 12vw);z-index:1}
+  .hud-search-dropdown{left:auto;width:min(94vw,340px)}
+  .roster-viewport:not(.vertical-mode){display:block;overflow:hidden auto;padding:0 10px;overscroll-behavior:contain;cursor:auto}
+  #rosterTrack:not(.vertical-stack){display:grid;width:100%;min-width:0;grid-auto-flow:row;grid-template-columns:repeat(auto-fill,minmax(min(100%,143px),1fr));grid-template-rows:none;align-content:start;gap:28px 10px;padding:26px 0 18px}
+  #rosterTrack:not(.vertical-stack)>:not(.char-slot){grid-column:1/-1}
+  #rosterTrack:not(.vertical-stack) .char-slot{min-width:0;align-items:flex-start}
+  #rosterTrack:not(.vertical-stack) .char-frame-wrap{width:calc(100% - 33px);flex:none}
+  #rosterTrack:not(.vertical-stack) .char-side-plate{width:28px;margin-right:5px;gap:5px}
+  #rosterTrack:not(.vertical-stack) .rank-badge{width:28px;height:28px;font-size:12px}
+  #rosterTrack:not(.vertical-stack) .codename-box{width:28px;min-height:64px;padding:7px 3px;max-height:none}
+  #rosterTrack:not(.vertical-stack) .codename-text{font-size:12px;letter-spacing:2px}
+  .grade-row-section{padding:10px 8px}
+  .grade-row-scroll{gap:14px}
+  .detail-panel{height:96dvh;max-width:100%;padding:12px;overflow:hidden}
+  .detail-terminal{display:flex;flex-direction:column;gap:10px;overflow-y:auto;overscroll-behavior:contain}
+  .detail-left{display:block;flex:none;overflow:visible;padding:0 34px 0 0;overflow-wrap:anywhere}
+  .detail-portrait-wrap{float:left;margin:0 12px 10px 0;width:clamp(78px,22vw,110px)}
+  .detail-left .modal-title{font-size:18px}
+  .detail-meta-list{clear:both;margin:6px 0;gap:4px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .detail-meta-list>div:nth-last-child(-n+2){grid-column:1/-1}
+  .detail-left-actions:empty{display:none}
+  .detail-doc-pane{flex:1 0 58dvh;min-height:280px}
+  .doc-terminal-bar{padding:8px}
+  .editor-grid{grid-template-columns:minmax(0,1fr)}
+  .upload-row,.batch-toolbar{flex-wrap:wrap}
+  .upload-row input[type=file],.batch-toolbar input{min-width:0;max-width:100%}
+  .modal-panel .modal-tag{padding-right:30px;overflow-wrap:anywhere}
+  .editor-panel>.modal-close,.batch-panel>.modal-close{position:sticky;float:right;top:0;right:0}
+  .char-hud-layer .card-admin-ops{top:29px}
+  .char-hud-layer .card-op-btn{padding:6px 9px;font-size:11px}
+  .char-hud-layer .grade-tag{top:var(--tag-inset,6px);bottom:auto;left:var(--tag-inset,6px);right:auto}
+  .editor-preview-col{max-width:220px;margin:auto;width:100%}
+  .form-row{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .batch-tab{padding:8px}
+}
+@media(max-width:375px){.legend-bar{gap:3px}.legend-rank{padding:7px}.legend-title{letter-spacing:0}.form-row{grid-template-columns:1fr}}
+@media(max-height:540px) and (min-width:681px){
+  :root{--hud-h:46px}
+  .roster-viewport:not(.vertical-mode){padding:4px 12px;overflow:auto}
+  #rosterTrack:not(.vertical-stack){display:flex;gap:14px;padding:16px 0 6px;min-width:max-content}
+  #rosterTrack:not(.vertical-stack) .char-frame-wrap{width:clamp(108px,calc(66dvh - 92px),186px)}
+  .stage-footer{padding-block:4px}
+}

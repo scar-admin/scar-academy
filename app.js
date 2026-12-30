@@ -479,7 +479,7 @@
     if (!vp) return;
 
     // 全体成员（双行）与暂无小队（四行）：清理单排专用布局变量，但实时测量实际卡片宽度下发 Tag 防重叠变量
-    if (activeSquadId === ALL_SQUAD_ID || isUnassignedSquad(activeSquadId)) {
+    if (activeSquadId === ALL_SQUAD_ID || isUnassignedSquad(activeSquadId) || matchMedia('(max-width:680px),(max-width:960px) and (orientation:portrait),(max-height:540px)').matches) {
       ['--card-w', '--side-w', '--side-gap', '--slot-gap', '--vp-pad-x', '--rank-fs', '--code-fs', '--code-min-h']
         .forEach(k => vp.style.removeProperty(k));
       const sampleCard = vp.querySelector('.char-frame-wrap');
@@ -1206,6 +1206,7 @@
   }
 
   function openDetailModal(ch) {
+    els.detailBody.closest('.detail-panel').scrollTop=0;
     const isFaculty = isFacultySquad(ch.squadId);
     const squadName = isFaculty
       ? '教职工'

@@ -112,3 +112,19 @@
   .identity { font-size:13px; }
 }
 @media(prefers-reduced-motion:reduce) { .cert-rank,.honor.tier3 { animation:none; } }
+
+/* 与档案登录一致，进度只出现在提交按钮内。 */
+.cert.wide:has(#certLogin){width:min(480px,100vw - 32px);background:linear-gradient(160deg,#0d1526,#080d18);border-color:#00e5ff59;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px)}
+.cert:has(#certLogin) header{padding:22px 24px 0;background:none;border:0;align-items:start}
+.cert:has(#certLogin) h2{font-size:20px;letter-spacing:0}
+.cert:has(#certLogin) #certClose{background:none;color:#94a3b8;border:0;padding:0 4px}
+.cert:has(#certLogin) .cert-foot,#certLogin #certError:empty{display:none}
+.cert:has(#certLogin) .cert-body{padding:6px 24px 24px}
+#certLogin{gap:14px;font-size:12px;color:#cbd5e1}
+#certLogin p{margin:0;font-size:13px;color:#8ca0bc}
+#certLogin label{gap:6px;min-width:0}
+#certLogin input{box-sizing:border-box;border-color:#94a3b84d;background:#0f172ae6;padding:9px 11px;outline-color:#00e5ff}
+#certLogin>div{display:flex;justify-content:flex-end;gap:10px}
+#certLogin button{padding:7px 14px;font:600 12px Arial,sans-serif;background:#0f172ad9;color:#e2e8f0;border:1px solid #94a3b859;clip-path:polygon(8px 0,100% 0,calc(100% - 8px) 100%,0 100%)}
+#certLogin button.primary{background:linear-gradient(135deg,#06b6d4,#2563eb);border-color:#67e8f9;color:white}
+@media(max-width:680px){#certLogin input{font-size:16px}}

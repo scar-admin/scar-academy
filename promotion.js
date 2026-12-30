@@ -34,32 +34,38 @@
   }
   function login() {
     if(revision===null) return alert('暂时无法连接云端称号库，请稍后重新打开。');
-    panel('称号管理 · 身份验证',`<form id="certLogin">
-      <label>管理员邮箱<input type="email" name="email" autocomplete="username" required></label>
-      <label>管理员密码<input type="password" name="password" autocomplete="current-password" required></label>
-      <p role="alert" id="certError"></p><button class="primary">验证并进入</button></form>`,home);
+    panel('管理员身份验证',`<form id="certLogin">
+      <p>仅已授权的管理员可登录并维护称号。</p>
+      <label>管理员邮箱<input type="email" name="email" placeholder="请输入你的管理员邮箱" autocomplete="username" required></label>
+      <label>登录密码<input type="password" name="password" placeholder="请输入管理员密码" autocomplete="current-password" required></label>
+      <p role="alert" id="certError"></p><div><button type="button" id="certCancel">取消</button><button type="submit" class="primary">验证并进入</button></div></form>`);
+    dialog.querySelector('header small').textContent='SECURITY CLEARANCE // ADMIN';
+    $('certCancel').onclick=home;
     const form=$('certLogin');
     form.elements.email.focus();
     form.onsubmit=async e=>{
       e.preventDefault();
-      const btn=form.querySelector('button');
+      const btn=form.querySelector('button[type=submit]');
       if(btn.disabled) return;
-      btn.disabled=true; $('certError').textContent='正在验证…';
+      btn.disabled=true; btn.textContent='验证中...'; $('certError').textContent='';
       const body=JSON.stringify(Object.fromEntries(new FormData(form)));
       form.elements.password.value='';
       try {
         const auth=await fetch(`${url}/auth/v1/token?grant_type=password`,{method:'POST',headers:{apikey,'Content-Type':'application/json'},body,signal:AbortSignal.timeout(15000)});
         if(!auth.ok) throw Error(auth.status===400?'邮箱或密码不正确。':'登录失败，请稍后重试。');
         const {access_token}=await auth.json();
-        if(!access_token || !form.isConnected || !dialog.open) return;
+        if(!access_token) throw Error('登录失败，请稍后重试。');
+        if(!form.isConnected || !dialog.open) return;
         token=access_token;
         const access=await fetch(`${url}/rest/v1/rpc/scar_can_manage_honors`,{method:'POST',headers:{apikey,Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:'{}',signal:AbortSignal.timeout(10000)});
         if(!access.ok || (await access.json())!==true) throw Error('该账号无称号管理权限，请核对管理员 UID。');
         if(form.isConnected && dialog.open && token===access_token) manage();
       } catch(err) {
         if(form.isConnected && dialog.open) {
-          endSession(); $('certError').textContent=err.message; btn.disabled=false;
+          endSession(); $('certError').textContent=err.message;
         }
+      } finally {
+        btn.disabled=false;btn.textContent='验证并进入';
       }
     };
   }

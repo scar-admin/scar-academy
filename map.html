@@ -2,11 +2,11 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>斯卡尔学院地图 // SCAR ACADEMY MAP</title>
   <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg" />
   <style>html,body{background:#050810;}</style>
-  <link rel="stylesheet" href="map.css" />
+  <link rel="stylesheet" href="map.css?v=mobile1" />
 </head>
 <body>
   <!-- 顶部 HUD 导航栏 -->
@@ -192,7 +192,7 @@
       };
     }
   </script>
-  <script src="world-map.js"></script>
+  <script src="world-map.js?v=mobile1"></script>
   <script>
     (function () {
       if (window.enrollPick === 'origin') return;
@@ -237,7 +237,7 @@
         if (sub) sub.textContent = '加载轨道视角控制器...';
         loadSequential(orbitCdns, function () { return !!(window.THREE && window.THREE.OrbitControls); }, function () {
           var app = document.createElement('script');
-          app.src = 'map.js';
+          app.src = 'map.js?v=mobile1';
 
           document.body.appendChild(app);
         }, function () {

@@ -968,3 +968,70 @@ details[open] .roster-toggle::after { content: '收起 ▴'; }
   color: #fff;
   background: rgba(0, 229, 255, 0.16);
 }
+
+/* 触屏地图：共用顶栏与底部控制区，详情和目录互斥。 */
+@media(max-width:960px),(max-height:540px){
+  body,body.world-mode{--hud-h:54px;--safe-bottom:env(safe-area-inset-bottom,0px);--dock:calc(60px + var(--safe-bottom))}
+  body.enroll-map{--hud-h:0px}
+  .map-hud{gap:6px;padding:0 10px;background:#07101ff5}
+  .map-hud .brand-sub,.map-hud .hud-btn span{display:none}
+  .hud-actions,.brand-link{gap:6px}
+  .brand-title{font-size:15px;letter-spacing:1px}
+  .map-hud .hud-btn,.icon-btn{min-width:36px;min-height:36px;justify-content:center;padding:6px}
+  .view-tab{font-size:12px;padding:8px 10px}
+  .view-switcher{gap:2px;padding:3px}
+  .map-controls,.world-mode .map-controls{height:46px;left:6px;right:6px;bottom:calc(6px + var(--safe-bottom));padding:4px;gap:0}
+  .ctrl-group{width:100%;gap:4px;flex-wrap:nowrap;justify-content:center}
+  .ctrl-btn{min-height:36px;flex:1;padding:5px 2px;white-space:nowrap}
+  .map-controls .ctrl-hint{display:none}
+  .map-sidebar,.detail-drawer,.world-mode .map-sidebar,.world-mode .detail-drawer{top:calc(var(--hud-h) + 6px);bottom:var(--dock);overscroll-behavior:contain;background:#091524f7}
+  .map-sidebar{left:6px;width:min(310px,88vw)}
+  .map-sidebar.collapsed{transform:translateX(calc(-100% - 10px));visibility:hidden}
+  .detail-drawer{right:6px;width:min(350px,54vw);padding:0 14px 16px;overflow-wrap:anywhere}
+  .drawer-close{position:sticky;float:right;top:6px;right:auto;margin:6px -6px 0 4px;width:36px;height:36px;z-index:2;background:#0b1d32}
+  .drawer-head{padding-top:14px}
+  .drawer-title{font-size:19px}
+  .sidebar-head{padding:10px 12px}
+  .filter-tab{min-height:34px}
+  .landmark-list{min-height:0;overscroll-behavior:contain}
+  .sidebar-open-btn,.world-mode .sidebar-open-btn{top:calc(var(--hud-h) + 6px);left:6px;min-height:36px;padding:6px 10px;font-size:12px}
+  .compass-widget{bottom:var(--dock);right:8px;width:46px;height:46px}
+  .canvas-wrap canvas{touch-action:none}
+  .map-pin-badge{padding:5px 6px;font-size:11px;gap:4px}
+  .map-pin-stem{height:12px}
+  .map-pin.dot-only:not(.active) .map-pin-badge{padding:6px;border-radius:50%}
+  .map-pin.dot-only:not(.active) :is(.map-pin-stem,.map-pin-badge span:last-child){display:none}
+  .world-mode .world-legend-bar{width:calc(100% - 12px);max-width:none;bottom:var(--dock);flex-wrap:nowrap;overflow-x:auto;justify-content:safe center;padding:3px;gap:3px}
+  .world-legend-item{flex:none;padding:6px 5px;min-height:32px}
+  .world-mode .world2d-stage{bottom:calc(var(--dock) + 44px)}
+  .world-mode .world2d-canvas,.world-mode #world2dLabels{inset:44px 0 0;height:calc(100% - 44px)}
+  .world-mode .world2d-zoom-ctrls{bottom:6px;right:6px}
+  .intel-key{font-size:10px;gap:5px;right:6px;top:17px}
+  .atlas-credit{display:none}
+  .map-sidebar:not(.collapsed),.detail-drawer:not(.hidden){z-index:32}
+}
+@media(max-width:680px){
+  .map-hud{padding:0 6px;gap:3px}
+  .map-hud .brand-title{display:none}
+  .map-hud .brand-emblem{width:30px;height:30px}
+  .view-tab{padding:8px}
+  .detail-drawer,.world-mode .detail-drawer{top:auto;left:6px;right:6px;width:auto;max-width:none;max-height:min(48dvh,calc(100dvh - var(--hud-h) - var(--dock) - 12px))}
+  body:not(.world-mode){--dock:calc(96px + var(--safe-bottom))}
+  body:not(.world-mode) .map-controls{height:82px}
+  #campusCtrlGroup{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px}
+  #campusCtrlGroup button{grid-column:span 2;font-size:12px;min-height:34px}
+  #campusCtrlGroup button:nth-child(n+4){grid-column:span 3}
+  .world-mode .world-legend-bar{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+  .world-mode .world-legend-item{grid-column:span 2;justify-content:center;gap:3px;min-width:0;font-size:11px;padding:2px 0}
+  .world-mode .world-legend-item:nth-child(n+4){grid-column:span 3}
+  .world-mode .world2d-stage{bottom:calc(var(--dock) + 76px)}
+  .intel-key{display:grid;grid-template-columns:repeat(3,auto);top:6px;gap:2px 8px}
+}
+@media(max-height:540px){
+  body,body.world-mode{--hud-h:46px}
+  body.enroll-map{--hud-h:0px}
+  .sidebar-head .panel-en{display:none}
+  .sidebar-head,.filter-tabs{padding:4px 8px}
+  .world-mode .world2d-zoom-ctrls{gap:2px}
+  .zoom-btn{width:30px;height:30px}
+}

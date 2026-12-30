@@ -173,6 +173,7 @@ async function pull(first=false,auto=false){
   return `新增 ${add.length} 条 · ${leftToRead().length} 条待分析。${leftToRead().length?'前往「分析」生成草稿。':'记录已同步。'}`;
 }
 $('auth').onsubmit=e=>{e.preventDefault();task(async()=>{
+  const btn=$('loginSubmitBtn');btn.textContent='验证中...';$('notice').textContent='';
   const password=$('password').value;$('password').value='';
   try{
     token=(await api('/auth/v1/token?grant_type=password',{email:$('email').value.trim(),password})).access_token;
@@ -180,7 +181,8 @@ $('auth').onsubmit=e=>{e.preventDefault();task(async()=>{
     const msg=leftToRead().length?'有 '+leftToRead().length+' 条待分析，前往「分析」生成草稿。':'记录已同步。可直接查看简报，或补录历史。';
     tick=setInterval(()=>{if(!document.hidden&&$('desk').open)task(()=>pull(false,true),true)},60000);return msg;
   }catch(e){reset();throw e}
-})};
+  finally{btn.textContent='验证并进入'}
+},true)};
 $('maintain').onclick=()=>{
   if(location.protocol==='file:'&&window.SCAR_LOCAL_PROOF){location.href='operation.html#desk';return}
   $('desk').showModal();

@@ -376,7 +376,13 @@
   byId('toggleSidebarBtn').addEventListener('click',()=>collapse(true));
   byId('openSidebarBtn').addEventListener('click',()=>{
     if (isWorld() && innerWidth<1100) close();
+    if (!isWorld() && compact.matches && !detailDrawer.classList.contains('hidden')) byId('closeDrawerBtn').click();
     collapse(false);
+  });
+  const compact=matchMedia('(max-width:960px),(max-height:540px)');
+  if(compact.matches)collapse(true);
+  compact.addEventListener('change',()=>{
+    if(compact.matches){campusCollapsed=true;collapse(true)}
   });
   for (const id of ['landmarkList','worldLegendBar','drawerBody']) {
     byId(id).addEventListener('click',e=>{
