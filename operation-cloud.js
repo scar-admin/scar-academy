@@ -21,14 +21,14 @@ function moveDelta(players,cutoff,saved){
   if(saved.ids.some(id=>!current.has(id)))return null;
   return players.filter(m=>!done.has(m.seq));
 }
-function mergeMoves(previous,patch,delta){
-  const allowed=new Set(delta.map(roundActor)),updates=new Map(patch);
-  if(updates.size!==patch.length||patch.some(([name])=>!allowed.has(name)))throw Error('增量行动包含无关角色，未覆盖原稿。');
-  const merged=previous.map(row=>{
-    if(!updates.has(row[0]))return row;
-    const text=updates.get(row[0]);updates.delete(row[0]);return [row[0],text];
-  });
-  return [...merged,...updates];
+function mergeMoves(previous,patch,messages){
+  // 按每个角色最后一条发言排序，不依赖模型返回顺序。没有行动更新的角色留在原序列。
+  const last=new Map(),updates=new Map(patch);
+  messages.forEach((m,i)=>last.set(roundActor(m),i));
+  if(updates.size!==patch.length||patch.some(([name])=>!last.has(name)))throw Error('行动包含重复或无关角色，未覆盖原稿。');
+  const kept=previous.filter(([name])=>!updates.has(name));
+  const changed=patch.slice().sort(([a],[b])=>last.get(a)-last.get(b));
+  return [...kept,...changed];
 }
 function roundInfo(){
   const hosts=new Set(candidates()),cutoff=[...hosts].find(m=>m.seq===$('cutoff')?.value);
@@ -91,7 +91,8 @@ async function generateCloud(full){
   if(ids.size!==notes.length||notes.some(m=>!ids.has(m.seq)))throw Error('本期记录已变化，请重新核对。');
   if(sendMoves){
     if(!Array.isArray(result.moves)||JSON.stringify(result.playerIds?.slice().sort())!==JSON.stringify(toSend.map(m=>m.seq).sort()))throw Error('本轮发言变化或云函数版本不符，请刷新核对。');
-    doc.moves=delta?mergeMoves(before.moves,result.moves,delta):result.moves;
+    const byId=new Map(toSend.map(m=>[m.seq,m]));
+    doc.moves=mergeMoves(delta?before.moves:[],result.moves,result.playerIds.map(id=>byId.get(id)));
   }else if(changedRound||(full&&!players.length))doc.moves=[];
   if(movesOnly){
     showMoves(doc,before);$('aiPreview').hidden=false;
