@@ -679,6 +679,9 @@
     if (lm.note) {
       html += `<div class="drawer-section"><div class="drawer-note">${lm.note}</div></div>`;
     }
+    if (lm.id === 'training-ground') {
+      html += '<a class="drawer-action-btn training-entry" href="https://119.28.20.171/" rel="noreferrer">前往模拟训练</a>';
+    }
     if (lm.hasXray) {
       html += `<button type="button" class="drawer-action-btn" id="drawerXrayBtn">${xrayMode ? '关闭地下 20 层透视模式' : '开启地下 20 层收容井透视'}</button>`;
     }

@@ -1035,3 +1035,6 @@ details[open] .roster-toggle::after { content: '收起 ▴'; }
   .world-mode .world2d-zoom-ctrls{gap:2px}
   .zoom-btn{width:30px;height:30px}
 }
+
+.drawer-action-btn.training-entry{display:flex;align-items:center;justify-content:center;gap:12px;min-height:46px;box-sizing:border-box;text-decoration:none;letter-spacing:.12em;font-size:14px;color:#d7fbff;border-color:#4edff5;background:linear-gradient(115deg,#10566e,#072739 55%,#105068);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.training-entry:after{content:'➜';color:#67f3ff;font-size:18px}.drawer-action-btn.training-entry:is(:hover,:focus-visible){background:#12617c;color:white;box-shadow:inset 0 0 15px #81fdff52}
