@@ -214,6 +214,48 @@
           document.head.appendChild(script);
         });
       }
+      // Download in parallel only on slow connections; execute exactly one verified copy.
+      async function loadThree() {
+        const local = 'three-r147.min.js';
+        if (location.protocol === 'file:' || !window.AbortController || !('integrity' in Request.prototype)) {
+          return load(local);
+        }
+        const integrity = 'sha384-vV17nr/rMaJqmeZkFUzXLpHdQ+ME5QHKdydaqqN+3Ga39RJlNrTatJxHwGV4ml2C';
+        const path = 'three@0.147.0/build/three.min.js';
+        const sources = [local, 'https://cdn.jsdelivr.net/npm/' + path, 'https://unpkg.com/' + path];
+        const controller = new AbortController();
+        let next, deadline;
+        const bytes = await new Promise((resolve, reject) => {
+          let started = 0, failed = 0;
+          const fail = () => reject(new Error('3D 渲染库下载失败，请切换网络后重试'));
+          async function attempt() {
+            clearTimeout(next);
+            if (controller.signal.aborted || started === sources.length) return;
+            const url = sources[started++];
+            if (started > 1) sub.textContent = '正在通过备用线路加载 3D 渲染库…';
+            if (started < sources.length) next = setTimeout(attempt, 2500);
+            try {
+              const res = await fetch(url, { integrity, signal: controller.signal, referrerPolicy: 'no-referrer', credentials: 'omit' });
+              if (!res.ok) throw new Error('HTTP ' + res.status);
+              resolve(await res.arrayBuffer());
+            } catch (error) {
+              if (controller.signal.aborted) return;
+              if (++failed === sources.length) fail();
+              else if (started < sources.length) attempt();
+            }
+          }
+          deadline = setTimeout(fail, 60000);
+          attempt();
+        }).finally(() => {
+          clearTimeout(next);
+          clearTimeout(deadline);
+          controller.abort();
+        });
+        const src = URL.createObjectURL(new Blob([bytes], {type:'text/javascript'}));
+        try { await load(src); }
+        catch { throw new Error('浏览器未能启动 3D 渲染库，请更换浏览器重试'); }
+        finally { URL.revokeObjectURL(src); }
+      }
       try {
         sub.textContent = '正在加载地图数据…';
         const world = load('world-data.js').then(() => {
@@ -221,7 +263,7 @@
           return load('world-map.js?v=terrain1');
         });
         if (originOnly) { await world; return; }
-        const engine = load('three-r147.min.js').then(() => {
+        const engine = loadThree().then(() => {
           if (!window.THREE) throw new Error('Three.js 初始化失败');
           return load('OrbitControls-r147.js');
         });
