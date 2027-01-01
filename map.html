@@ -6,14 +6,14 @@
   <title>斯卡尔学院地图 // SCAR ACADEMY MAP</title>
   <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg" />
   <style>html,body{background:#050810;}</style>
-  <link rel="stylesheet" href="map.css?v=training2" />
+  <style>body[style*="visibility:hidden"] #loadingMask { visibility:visible; color:white; position:fixed; inset:45% 0 auto; text-align:center; }</style>
   <style>
     #terrainStatus { position:absolute; inset:0; z-index:65; display:grid; place-content:center; justify-items:center; gap:14px; background:#050810ed; color:#e2e8f0; font-size:14px; text-align:center; }
     #terrainStatus[hidden], #terrainStatus [hidden] { display:none; }
     #terrainStatus button { width:auto; padding:9px 18px; }
   </style>
 </head>
-<body>
+<body style="visibility:hidden">
   <!-- 顶部 HUD 导航栏 -->
   <header class="map-hud">
     <div class="hud-brand">
@@ -204,66 +204,99 @@
       const sub = document.getElementById('loadingSub');
       const mask = document.getElementById('loadingMask');
       const originOnly = window.enrollPick === 'origin';
-      function load(src) {
-        return new Promise((resolve, reject) => {
-          const script = document.createElement('script');
-          const timer = setTimeout(() => reject(new Error(src + ' 加载超时')), 20000);
-          script.onload = () => { clearTimeout(timer); resolve(); };
-          script.onerror = () => { clearTimeout(timer); reject(new Error(src + ' 加载失败')); };
-          script.src = src;
-          document.head.appendChild(script);
-        });
-      }
-      // Download in parallel only on slow connections; execute exactly one verified copy.
-      async function loadThree() {
-        const local = 'three-r147.min.js';
-        if (location.protocol === 'file:' || !window.AbortController || !('integrity' in Request.prototype)) {
-          return load(local);
-        }
-        const integrity = 'sha384-vV17nr/rMaJqmeZkFUzXLpHdQ+ME5QHKdydaqqN+3Ga39RJlNrTatJxHwGV4ml2C';
-        const path = 'three@0.147.0/build/three.min.js';
-        const sources = [local, 'https://cdn.jsdelivr.net/npm/' + path, 'https://unpkg.com/' + path];
+      // Regenerate after asset edits with 内部资料（勿上传）/网站/更新地图校验.cjs.
+      const integrityMap = {
+        'map.css': 'sha384-ZyS8vpIoeGnRYzxoiESjL4gUfNn+L4upcSBcNeVhqa93YDjJVB8B1LhOaPgBLH+Z sha384-v5IT+UrlEG4hGqS59s6Cyw26khk2VT5A2JTgipKVaIpfh3eLMWFtphoZe5BA0iyg',
+        'avatar.js': 'sha384-SodglTuBb4QDwhU4MBXfgA8WACP6fR+0dwYwUYFHbY9smgt2H9UOpXglEEOESInm',
+        'map-data.js': 'sha384-R75WDn7SJodT133o0KhuuNiewpgZGogwrA7djp4ObcsyYgOMZJCMdcjXJ+UNYQu0',
+        'map.js': 'sha384-s6lcnRQE6GEwtwhXAyExwtusStkWUSGW3bNvaBFe0INFviOLDzcV7E+aDNqiqZAf sha384-7j9gTKzWxp1spF/Utqxi0ib7eBbvn7MJwnF119luxVd3UkSEzfOEq+G4jlGOGYLm',
+        'world-data.js': 'sha384-hYVdjifs8ZzW/7+pbRF1aEmKhe8Gb50tD93oGjmwKoFW3lKhkK6D4xCJSXz10rY1 sha384-YYEcfHvCd08ZGXqjCtOeDvvYDMXQQVdpg3uwNvwdnww74vvF6QwjpCraBUcwMgtk',
+        'world-map.js': 'sha384-N/0hUaA8lIE22B4DEKwGaUajzWRKfvfR0IiSKprdvA5P+fk6GwM09BmwQVEHS+IT sha384-CqYIQwMhh417d09VMsRQKyePw6ARY7kJGCsx/2IsPeoYKhX1P4J3jfAIQfTzn2bd',
+        'world-land.js': 'sha384-onosmW2BA0R/1lCOXXBiS9Dy6I4hv2s4ifV9YWbQg9KwAjsKhUQ+VuiVn+5HvAUk',
+        'three-r147.min.js': 'sha384-vV17nr/rMaJqmeZkFUzXLpHdQ+ME5QHKdydaqqN+3Ga39RJlNrTatJxHwGV4ml2C',
+        'OrbitControls-r147.js': 'sha384-I0DMsfimAPIqWT8lF+oA997gRgdUi3jhidoTq3fN0zmn35smXZukD01FLnsPRU9i'
+      };
+      const useRace = location.protocol === 'https:' && window.fetch && window.AbortController && 'integrity' in Request.prototype;
+      const saveData = navigator.connection?.saveData;
+      function download(name, retry) {
+        const integrity = integrityMap[name];
+        if (!integrity) throw new Error('未登记的地图文件：' + name);
+        const three = name === 'three-r147.min.js';
+        const large = three || name === 'world-land.js';
+        const repo = 'scar-admin/scar-academy';
+        const version = encodeURIComponent(integrity.slice(7,19));
+        const urls = [name + '?v=' + version,
+          three ? 'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js' : 'https://cdn.jsdelivr.net/gh/' + repo + '@main/' + name,
+          three ? 'https://unpkg.com/three@0.147.0/build/three.min.js' : 'https://raw.githubusercontent.com/' + repo + '/main/' + name];
+        const key = 'scar.map.route.' + name;
+        const order = [0,1,2];
+        let known = false;
+        try {
+          const last = JSON.parse(sessionStorage.getItem(key));
+          if (last && Date.now()-last.time < 600000 && order.includes(last.id)) {
+            order.unshift(...order.splice(last.id,1));
+            known = true;
+          }
+        } catch {}
+        // Start all three on a cold large download. Stagger small or cached requests.
+        const delay = saveData ? 1500 : large && !known ? 0 : 350;
         const controller = new AbortController();
-        let next, deadline;
-        const bytes = await new Promise((resolve, reject) => {
-          let started = 0, failed = 0;
-          const fail = () => reject(new Error('3D 渲染库下载失败，请切换网络后重试'));
-          async function attempt() {
-            clearTimeout(next);
-            if (controller.signal.aborted || started === sources.length) return;
-            const url = sources[started++];
-            if (started > 1) sub.textContent = '正在通过备用线路加载 3D 渲染库…';
-            if (started < sources.length) next = setTimeout(attempt, 2500);
+        let timer, deadline, finished=false;
+        return new Promise((resolve,reject)=>{
+          let failures=0;
+          function fail(){ reject(new Error(name+' 各线路均未能下载完整文件，请重试')); }
+          async function start(){
+            if (finished || !order.length) return;
+            clearTimeout(timer);
+            const id=order.shift();
+            if (delay && order.length) timer=setTimeout(start,delay);
             try {
-              const res = await fetch(url, { integrity, signal: controller.signal, referrerPolicy: 'no-referrer', credentials: 'omit' });
-              if (!res.ok) throw new Error('HTTP ' + res.status);
-              resolve(await res.arrayBuffer());
-            } catch (error) {
-              if (controller.signal.aborted) return;
-              if (++failed === sources.length) fail();
-              else if (started < sources.length) attempt();
+              const res=await fetch(urls[id], {signal:controller.signal, integrity, credentials:'omit',
+                cache:retry?'reload':'default', referrerPolicy:'no-referrer'});
+              if (!res.ok) throw new Error('HTTP '+res.status);
+              const bytes=await res.arrayBuffer();
+              if (finished) return;
+              finished=true;
+              try { sessionStorage.setItem(key,JSON.stringify({id,time:Date.now()})); } catch {}
+              resolve(bytes);
+            } catch {
+              if (finished) return;
+              if (++failures===urls.length) fail(); else start();
             }
           }
-          deadline = setTimeout(fail, 60000);
-          attempt();
-        }).finally(() => {
-          clearTimeout(next);
-          clearTimeout(deadline);
-          controller.abort();
+          deadline=setTimeout(fail,large?45000:25000);
+          start();
+          if (!delay) { start(); start(); }
+        }).finally(()=>{
+          finished=true;
+          clearTimeout(timer); clearTimeout(deadline); controller.abort();
         });
-        const src = URL.createObjectURL(new Blob([bytes], {type:'text/javascript'}));
-        try { await load(src); }
-        catch { throw new Error('浏览器未能启动 3D 渲染库，请更换浏览器重试'); }
-        finally { URL.revokeObjectURL(src); }
       }
+      async function load(name, retry=false) {
+        const css=name==='map.css';
+        const bytes=useRace ? await download(name,retry) : null;
+        const url=bytes ? URL.createObjectURL(new Blob([bytes],{type:css?'text/css':'text/javascript'})) : name;
+        try {
+          await new Promise((resolve,reject)=>{
+            const tag=document.createElement(css?'link':'script');
+            const timer=setTimeout(()=>{tag.remove();reject(new Error(name+' 加载超时'));},30000);
+            tag.onload=()=>{clearTimeout(timer);resolve()};
+            tag.onerror=()=>{clearTimeout(timer);reject(new Error(name+' 加载失败'))};
+            if (css) { tag.rel='stylesheet'; tag.href=url; } else tag.src=url;
+            document.head.appendChild(tag);
+          });
+        } finally { if (bytes) URL.revokeObjectURL(url); }
+      }
+      window.loadMapAsset=load;
       try {
+        const style=load('map.css').finally(()=>{document.body.style.visibility=''});
         sub.textContent = '正在加载地图数据…';
-        const world = load('world-data.js').then(() => {
+        const world = Promise.all([style,load('world-data.js')]).then(() => {
           if (!window.SCAR_WORLD_GEO || !window.SCAR_WORLD_NODES) throw new Error('世界地图数据不完整');
-          return load('world-map.js?v=terrain1');
+          return load('world-map.js');
         });
         if (originOnly) { await world; return; }
-        const engine = loadThree().then(() => {
+        const engine = load('three-r147.min.js').then(() => {
           if (!window.THREE) throw new Error('Three.js 初始化失败');
           return load('OrbitControls-r147.js');
         });
@@ -272,7 +305,7 @@
           throw new Error('学院地图资源不完整');
         }
         sub.textContent = '正在初始化 3D 场景…';
-        await load('map.js?v=training2');
+        await load('map.js');
         if (!mask.classList.contains('fade-out') && mask.isConnected) {
           const ready = await new Promise(resolve => {
             const observer = new MutationObserver(() => {

@@ -434,6 +434,9 @@
   let terrainPending=null, wantsWorld=false, attempts=0;
   const hasTerrain=()=>window.SCAR_LAND?.arcs?.length && window.SCAR_ISO;
   function loadTerrain() {
+    if (window.loadMapAsset) return window.loadMapAsset('world-land.js', attempts++ > 0).then(()=>{
+      if (!hasTerrain()) throw Error('世界地形数据不完整');
+    });
     return new Promise((resolve,reject)=>{
       const script=document.createElement('script');
       function finish() {
