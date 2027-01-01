@@ -429,7 +429,61 @@
     }
     window.SCAR_CAMPUS_API?.setPaused(world);
   }
-  switches.forEach(btn=>btn.onclick=()=>switchView(btn.dataset.view));
+  // Only the world view needs the large terrain file. Keep campus navigation live.
+  const status=byId('terrainStatus'), retry=byId('terrainRetry'), back=byId('terrainBack');
+  let terrainPending=null, wantsWorld=false, attempts=0;
+  const hasTerrain=()=>window.SCAR_LAND?.arcs?.length && window.SCAR_ISO;
+  function loadTerrain() {
+    return new Promise((resolve,reject)=>{
+      const script=document.createElement('script');
+      function finish() {
+        clearTimeout(timer);
+        script.onload=script.onerror=null;
+        script.remove();
+        if (hasTerrain()) resolve(); else reject(Error('世界地形加载失败'));
+      }
+      const timer=setTimeout(finish,20000);
+      script.onload=script.onerror=finish;
+      script.src='world-land.js'+(attempts++?'?retry='+Date.now():'');
+      document.head.append(script);
+    });
+  }
+  async function requestView(mode) {
+    wantsWorld=mode==='world2d';
+    if (!wantsWorld || hasTerrain()) {
+      if (status) status.hidden=true;
+      switchView(mode);
+      return;
+    }
+    status.hidden=false;
+    back.hidden=window.enrollPick==='origin';
+    if (terrainPending) return;
+    const message=byId('terrainMessage'), spinner=status.querySelector('.loading-spinner');
+    retry.hidden=true;
+    spinner.hidden=false;
+    message.textContent='正在加载世界地形…';
+    terrainPending=loadTerrain().catch(()=>{
+      if (!wantsWorld) return;
+      message.textContent='世界地形加载较慢，正在重试…';
+      return loadTerrain();
+    });
+    try {
+      await terrainPending;
+      if (wantsWorld && hasTerrain()) {
+        status.hidden=true;
+        switchView('world2d');
+      }
+    } catch (error) {
+      if (!wantsWorld) return;
+      console.warn(error);
+      message.textContent='世界地形暂时无法加载，请检查网络后重试。';
+      spinner.hidden=true;
+      retry.hidden=false;
+    } finally { terrainPending=null; }
+  }
+  if (retry) retry.onclick=()=>requestView('world2d');
+  if (back) back.onclick=()=>requestView('campus');
+  switches.forEach(btn=>btn.onclick=()=>requestView(btn.dataset.view));
   new ResizeObserver(queueDraw).observe(svg);
-  if (new URLSearchParams(location.search).get('view')==='world2d') switchView('world2d');
+  if (window.enrollPick==='origin' || new URLSearchParams(location.search).get('view')==='world2d') requestView('world2d');
 })();

@@ -7,6 +7,11 @@
   <link rel="icon" type="image/svg+xml" sizes="any" href="./favicon.svg" />
   <style>html,body{background:#050810;}</style>
   <link rel="stylesheet" href="map.css?v=training2" />
+  <style>
+    #terrainStatus { position:absolute; inset:0; z-index:65; display:grid; place-content:center; justify-items:center; gap:14px; background:#050810ed; color:#e2e8f0; font-size:14px; text-align:center; }
+    #terrainStatus[hidden], #terrainStatus [hidden] { display:none; }
+    #terrainStatus button { width:auto; padding:9px 18px; }
+  </style>
 </head>
 <body>
   <!-- 顶部 HUD 导航栏 -->
@@ -87,6 +92,12 @@
     <!-- 世界地图五大势力图例条（世界视图下显示） -->
     <div id="worldLegendBar" class="world-legend-bar hidden"></div>
 
+    <div id="terrainStatus" hidden role="status">
+      <div class="loading-spinner"></div>
+      <span id="terrainMessage"></span>
+      <button type="button" class="drawer-action-btn" id="terrainRetry" hidden>重试加载地形</button>
+      <button type="button" class="drawer-action-btn" id="terrainBack">返回学院地图</button>
+    </div>
     <div id="loadingMask" class="loading-mask">
       <div class="loading-spinner"></div>
       <div class="loading-text">正在构建斯卡尔大学城 3D 全息沙盘...</div>
@@ -205,9 +216,9 @@
       }
       try {
         sub.textContent = '正在加载地图数据…';
-        const world = Promise.all([load('world-data.js'), load('world-land.js')]).then(() => {
-          if (!window.SCAR_LAND || !window.SCAR_WORLD_NODES) throw new Error('世界地图数据不完整');
-          return load('world-map.js?v=mobile1');
+        const world = load('world-data.js').then(() => {
+          if (!window.SCAR_WORLD_GEO || !window.SCAR_WORLD_NODES) throw new Error('世界地图数据不完整');
+          return load('world-map.js?v=terrain1');
         });
         if (originOnly) { await world; return; }
         const engine = load('three-r147.min.js').then(() => {
