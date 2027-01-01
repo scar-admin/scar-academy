@@ -70,7 +70,7 @@ async function generateCloud(full){
   }
   if(!full&&lastHost&&notes.some(m=>Date.parse(m.time)<Date.parse(lastHost)))throw Error('有早期补录，请用云端重整本期。');
   const latestNote=notes.at(-1)||cutoff,size=notes.reduce((sum,m)=>sum+m.body.length,0);
-  const scope=[!movesOnly?notes.length+' 条主持正文（约 '+size+' 字）':'',!full&&!movesOnly?'已存简报及分队战况':'',sendMoves?(delta?'新增 ':'判定后全部 ')+toSend.length+' 条玩家发言正文及角色代号（含可能的闲聊）'+(delta?'及相关角色已存行动摘要':''):''].filter(Boolean).join('、');
+  const scope=[sendMoves&&!full?'行动理解背景（所选判定、此前主持记录摘选及已存剧情摘要）':'',!movesOnly?notes.length+' 条主持正文（约 '+size+' 字）':'',!full&&!movesOnly?'已存简报及分队战况':'',sendMoves?(delta?'新增 ':'判定后全部 ')+toSend.length+' 条玩家发言正文及角色代号（含可能的闲聊）'+(delta?'及相关角色已存行动摘要':''):''].filter(Boolean).join('、');
   if(!confirm('请确认群内已授权向 DeepSeek API 发送：'+scope+'。正文可能含私人信息。按用量计费，舍弃也可能计费。\n判定时间 '+displayTime(cutoff.time)+'。'+(movesOnly?'只更新本轮行动。':full?'重整本期文字与经过。':'更新简报。')+'不会自动发布。'))return '已取消，未调用模型。';
   clearAI();aiController=new AbortController();
   $('aiStop').hidden=false;$('aiStop').disabled=false;$('close').disabled=false;
@@ -78,7 +78,7 @@ async function generateCloud(full){
   let result;
   try{
     const {url,key}=window.SCAR_DB;
-    const res=await fetch(url+'/functions/v1/scar-action-cloud',{method:'POST',redirect:'error',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({run:run.id,version:run.version,mode:full?'full':'new',count:notes.length,...(sendMoves?{cutoff:cutoff.seq,players:players.length,...(delta?{delta:delta.length}:{})}:{})}),signal:AbortSignal.any([aiController.signal,AbortSignal.timeout(130000)])});
+    const res=await fetch(url+'/functions/v1/scar-action-cloud',{method:'POST',redirect:'error',headers:{apikey:key,Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({run:run.id,version:run.version,mode:full?'full':'new',count:notes.length,...(sendMoves?{cutoff:cutoff.seq,players:players.length,...(!full?{context:true}:{}),...(delta?{delta:delta.length}:{})}:{})}),signal:AbortSignal.any([aiController.signal,AbortSignal.timeout(130000)])});
     result=await res.json().catch(()=>null);
     if(!res.ok)throw Error(result?.error||'请检查云函数是否部署、登录是否过期。');
   }catch(e){
