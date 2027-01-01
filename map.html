@@ -90,7 +90,7 @@
     <div id="loadingMask" class="loading-mask">
       <div class="loading-spinner"></div>
       <div class="loading-text">正在构建斯卡尔大学城 3D 全息沙盘...</div>
-      <div class="loading-sub" id="loadingSub">加载 Three.js 渲染核心</div>
+      <div class="loading-sub" id="loadingSub">正在准备地图…</div>
     </div>
   </main>
 
@@ -167,10 +167,6 @@
     <div id="readerPane"></div>
   </dialog>
 
-  <script src="avatar.js"></script>
-  <script src="map-data.js"></script>
-  <script src="world-data.js"></script>
-  <script src="world-land.js"></script>
   <script>
     const pick = new URLSearchParams(location.search).get('pick');
     if (parent !== window && ['origin','major','minor'].includes(pick)) {
@@ -192,60 +188,58 @@
       };
     }
   </script>
-  <script src="world-map.js?v=mobile1"></script>
   <script>
-    (function () {
-      if (window.enrollPick === 'origin') return;
-      var threeCdns = [
-        'https://unpkg.com/three@0.147.0/build/three.min.js',
-        'https://fastly.jsdelivr.net/npm/three@0.147.0/build/three.min.js',
-        'https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js'
-      ];
-      var orbitCdns = [
-        'https://unpkg.com/three@0.147.0/examples/js/controls/OrbitControls.js',
-        'https://fastly.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js',
-        'https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js'
-      ];
-      function loadSequential(urls, checkFn, onOk, onFail, idx) {
-        idx = idx || 0;
-        if (checkFn()) { onOk(); return; }
-        if (idx >= urls.length) { onFail(); return; }
-        var s = document.createElement('script');
-        var done = false;
-        var timer = setTimeout(function () {
-          if (done) return; done = true;
-          loadSequential(urls, checkFn, onOk, onFail, idx + 1);
-        }, 4500);
-        s.src = urls[idx];
-        s.onload = function () {
-          if (done) return; done = true; clearTimeout(timer);
-          if (checkFn()) onOk();
-          else loadSequential(urls, checkFn, onOk, onFail, idx + 1);
-        };
-        s.onerror = function () {
-          if (done) return; done = true; clearTimeout(timer);
-          loadSequential(urls, checkFn, onOk, onFail, idx + 1);
-        };
-        document.head.appendChild(s);
-      }
-      function showError(msg) {
-        var sub = document.getElementById('loadingSub');
-        if (sub) sub.textContent = msg;
-      }
-      loadSequential(threeCdns, function () { return !!window.THREE; }, function () {
-        var sub = document.getElementById('loadingSub');
-        if (sub) sub.textContent = '加载轨道视角控制器...';
-        loadSequential(orbitCdns, function () { return !!(window.THREE && window.THREE.OrbitControls); }, function () {
-          var app = document.createElement('script');
-          app.src = 'map.js?v=training2';
-
-          document.body.appendChild(app);
-        }, function () {
-          showError('OrbitControls 加载失败，请检查网络连接后刷新页面');
+    (async function () {
+      const sub = document.getElementById('loadingSub');
+      const mask = document.getElementById('loadingMask');
+      const originOnly = window.enrollPick === 'origin';
+      function load(src) {
+        return new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          const timer = setTimeout(() => reject(new Error(src + ' 加载超时')), 20000);
+          script.onload = () => { clearTimeout(timer); resolve(); };
+          script.onerror = () => { clearTimeout(timer); reject(new Error(src + ' 加载失败')); };
+          script.src = src;
+          document.head.appendChild(script);
         });
-      }, function () {
-        showError('Three.js 渲染库加载失败，请检查网络连接后刷新页面');
-      });
+      }
+      try {
+        sub.textContent = '正在加载地图数据…';
+        const world = Promise.all([load('world-data.js'), load('world-land.js')]).then(() => {
+          if (!window.SCAR_LAND || !window.SCAR_WORLD_NODES) throw new Error('世界地图数据不完整');
+          return load('world-map.js?v=mobile1');
+        });
+        if (originOnly) { await world; return; }
+        const engine = load('three-r147.min.js').then(() => {
+          if (!window.THREE) throw new Error('Three.js 初始化失败');
+          return load('OrbitControls-r147.js');
+        });
+        await Promise.all([world, engine, load('avatar.js'), load('map-data.js')]);
+        if (!window.SCAR_MAP_DATA?.length || !window.ScarAvatar || !THREE.OrbitControls) {
+          throw new Error('学院地图资源不完整');
+        }
+        sub.textContent = '正在初始化 3D 场景…';
+        await load('map.js?v=training2');
+        if (!mask.classList.contains('fade-out') && mask.isConnected) {
+          const ready = await new Promise(resolve => {
+            const observer = new MutationObserver(() => {
+              if (mask.classList.contains('fade-out')) { clearTimeout(timer); observer.disconnect(); resolve(true); }
+            });
+            const timer = setTimeout(() => { observer.disconnect(); resolve(false); }, 5000);
+            observer.observe(mask, { attributes: true, attributeFilter: ['class'] });
+          });
+          if (!ready) throw new Error('3D 场景启动失败，请检查浏览器是否支持 WebGL');
+        }
+      } catch (error) {
+        mask.querySelector('.loading-spinner').hidden = true;
+        mask.querySelector('.loading-text').textContent = '地图暂时无法打开';
+        sub.textContent = error.message;
+        const retry = document.createElement('button');
+        retry.className = 'drawer-action-btn';
+        retry.textContent = '重新加载地图';
+        retry.onclick = () => location.reload();
+        mask.append(retry);
+      }
     })();
   </script>
 </body>
